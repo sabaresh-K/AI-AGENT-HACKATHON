@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CropIcon3D, Logo3D, MandiPin3D } from './components/Icons3D';
+import { BellSvg, CropIcon3D, Logo3D, MandiPin3D, MicSvg } from './components/Icons3D';
 import DecisionCard from './components/DecisionCard';
 import ActivityLog from './components/ActivityLog';
 import PriceChart from './components/PriceChart';
@@ -73,10 +73,7 @@ export default function App() {
       if (cRes.ok) setCrops(await cRes.json());
       if (mRes.ok) setMarkets(await mRes.json());
       if (sRes.ok) setStatusInfo(await sRes.json());
-      if (aRes.ok) {
-        const ad = await aRes.json();
-        setSavedAlerts(ad.alerts || []);
-      }
+      if (aRes.ok) setSavedAlerts((await aRes.json()).alerts || []);
       await sendAgentMessage('மதுரை சந்தையில் தக்காளி இன்று விற்கலாமா?', true);
     } catch (e) {
       console.error('Init error:', e);
@@ -111,7 +108,7 @@ export default function App() {
       if (data.chart_data) setChartData(data.chart_data);
       setPendingAlert(data.pending_alert || null);
     } catch (e) {
-      if (!silentUserBubble) setMessages((prev) => [...prev, { role: 'assistant', text: `⚠️ Error: ${e.message}` }]);
+      if (!silentUserBubble) setMessages((prev) => [...prev, { role: 'assistant', text: `Error: ${e.message}` }]);
     }
     setLoading(false);
   }
@@ -149,8 +146,8 @@ export default function App() {
           {
             role: 'assistant',
             text: lang === 'ta'
-              ? `✅ எச்சரிக்கை சேமிக்கப்பட்டது: ${data.alert.mandi} - ${data.alert.crop} (${data.alert.condition})`
-              : `✅ Alert saved: ${data.alert.crop} at ${data.alert.mandi} (${data.alert.condition})`,
+              ? `எச்சரிக்கை சேமிக்கப்பட்டது: ${data.alert.mandi} - ${data.alert.crop} (${data.alert.condition})`
+              : `Alert saved: ${data.alert.crop} at ${data.alert.mandi} (${data.alert.condition})`,
           },
         ]);
       }
@@ -184,108 +181,101 @@ export default function App() {
   );
 
   return (
-    <div className="shell">
-      {/* SIDEBAR RAIL */}
-      <aside className="rail">
-        <div className="rail-brand">
-          <Logo3D size={40} />
+    <div className="rgb-app">
+      {/* TOP ACCENT STRIPE + COMMAND NAVBAR */}
+      <div className="rgb-top-stripe" />
+      <header className="rgb-navbar">
+        <div className="rgb-brand">
+          <Logo3D size={38} />
           <div>
-            <div className="rail-title">{lang === 'ta' ? 'உழவன் முகவர்' : 'Uzhavan Agent'}</div>
-            <div className="rail-sub">Tamil Nadu Mandi AI</div>
+            <div className="brand-name-row">
+              <strong>{lang === 'ta' ? 'உழவன் முகவர்' : 'UZHAVAN AGENT'}</strong>
+              <span className="tag-rgb">TN MANDI AI</span>
+            </div>
+            <span className="muted-sm">
+              {lang === 'ta' ? 'விற்கலாமா / காத்திருக்கலாமா முடிவு மையம்' : 'Red-Green Signal Market Command'}
+            </span>
           </div>
         </div>
 
-        <nav className="rail-nav">
+        <nav className="rgb-nav-tabs" aria-label="Primary Navigation">
           {[
-            ['agent', '🤖', lang === 'ta' ? 'சந்தை Copilot' : 'Mandi Copilot'],
-            ['advisor', '🌾', lang === 'ta' ? 'வேளாண் ஆலோசகர்' : 'Farmer Advisor'],
-            ['mandis', '📍', lang === 'ta' ? '177 மண்டிகள்' : 'TN Mandis (177)'],
-            ['alerts', '🔔', lang === 'ta' ? `எச்சரிக்கைகள் (${savedAlerts.length})` : `Alerts (${savedAlerts.length})`],
-          ].map(([id, icon, label]) => (
+            ['agent', lang === 'ta' ? 'சந்தை Copilot' : 'Command Desk'],
+            ['advisor', lang === 'ta' ? 'வேளாண் ஆலோசகர்' : 'Advisor Hub'],
+            ['mandis', lang === 'ta' ? '177 மண்டிகள்' : '177 Mandis'],
+            ['alerts', `${lang === 'ta' ? 'எச்சரிக்கை' : 'Alerts'} (${savedAlerts.length})`],
+          ].map(([id, label]) => (
             <button
               key={id}
               type="button"
-              className={`rail-link ${page === id ? 'active' : ''}`}
+              className={`nav-pill-rgb ${page === id ? 'active' : ''}`}
               onClick={() => setPage(id)}
             >
-              <span>{icon}</span>
-              <span>{label}</span>
+              {label}
             </button>
           ))}
         </nav>
 
-        <div className="rail-card">
-          <div className="rail-card-title">{lang === 'ta' ? 'விரைவு ஆய்வு' : 'Quick Analyze'}</div>
-          <label className="field-lbl">{lang === 'ta' ? 'பயிர்' : 'Crop'}</label>
-          <select value={selectedCrop} onChange={(e) => setSelectedCrop(e.target.value)} className="field-input">
-            {(crops.length ? crops : [{ id: 'Tomato', name_en: 'Tomato', name_ta: 'தக்காளி' }]).map((c) => (
-              <option key={c.id} value={c.id}>{lang === 'ta' ? `${c.name_ta} (${c.name_en})` : c.name_en}</option>
-            ))}
-          </select>
-
-          <label className="field-lbl">{lang === 'ta' ? 'மண்டி' : 'Mandi'}</label>
-          <select value={selectedMandi} onChange={(e) => setSelectedMandi(e.target.value)} className="field-input">
-            {(markets.length ? markets : [{ market: 'Madurai', district: 'Madurai' }]).map((m) => (
-              <option key={m.market} value={m.market}>{m.market} ({m.district})</option>
-            ))}
-          </select>
-
-          <label className="field-lbl">{lang === 'ta' ? 'போக்குவரத்து ₹/qtl (விருப்பம்)' : 'Transport ₹/qtl (Optional)'}</label>
-          <input
-            type="number"
-            min="0"
-            placeholder={lang === 'ta' ? 'சேர்க்கவில்லை' : 'Excluded by default'}
-            value={transportCost}
-            onChange={(e) => setTransportCost(e.target.value)}
-            className="field-input"
-          />
-
-          <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 8 }} onClick={() => handleAnalyzeSelection()} disabled={loading}>
-            {loading ? '⏳...' : lang === 'ta' ? '⚡ ஆய்வு செய்' : '⚡ Analyze Mandi'}
+        <div className="inline-row">
+          {statusInfo && (
+            <span className={`status-pill ${statusInfo.live_records > 0 ? 'pill-green' : 'pill-red'}`}>
+              {statusInfo.live_records > 0 ? 'LIVE + DEMO' : 'DEMO DATA'}
+            </span>
+          )}
+          <button type="button" className="btn-dark-sm" onClick={() => setLang((l) => (l === 'ta' ? 'en' : 'ta'))}>
+            {lang === 'ta' ? 'EN' : 'தமிழ்'}
+          </button>
+          <button type="button" className="btn-red-outline" onClick={() => setAuthOpen(true)}>
+            {user ? user.full_name.split(' ')[0] : lang === 'ta' ? 'உள்நுழைவு' : 'Sign In'}
           </button>
         </div>
+      </header>
 
-        <div className="rail-footer">
-          {statusInfo && (
-            <div className={`prov-badge ${statusInfo.live_records > 0 ? 'badge-live' : 'badge-demo'}`} style={{ textAlign: 'center' }}>
-              {statusInfo.live_records > 0 ? '🟢 Live today + Demo history' : '⚠️ Demo data'}
+      <main className="rgb-main">
+        {/* COMMAND SELECTOR BAR */}
+        <section className="rgb-card command-bar">
+          <div className="command-grid">
+            <div className="cmd-field">
+              <label>{lang === 'ta' ? 'பயிர்' : 'Crop'}</label>
+              <select value={selectedCrop} onChange={(e) => setSelectedCrop(e.target.value)} className="rgb-input">
+                {(crops.length ? crops : [{ id: 'Tomato', name_en: 'Tomato', name_ta: 'தக்காளி' }]).map((c) => (
+                  <option key={c.id} value={c.id}>{lang === 'ta' ? `${c.name_ta} (${c.name_en})` : c.name_en}</option>
+                ))}
+              </select>
             </div>
-          )}
-          <div className="rail-actions-row">
-            <button type="button" className="btn-ghost" onClick={() => setLang((l) => (l === 'ta' ? 'en' : 'ta'))}>
-              🌐 {lang === 'ta' ? 'EN' : 'தமிழ்'}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setAuthOpen(true)}>
-              👤 {user ? user.full_name.split(' ')[0] : lang === 'ta' ? 'உள்நுழைவு' : 'Sign In'}
+
+            <div className="cmd-field">
+              <label>{lang === 'ta' ? 'தமிழ்நாடு மண்டி' : 'Tamil Nadu Mandi'}</label>
+              <select value={selectedMandi} onChange={(e) => setSelectedMandi(e.target.value)} className="rgb-input">
+                {(markets.length ? markets : [{ market: 'Madurai', district: 'Madurai' }]).map((m) => (
+                  <option key={m.market} value={m.market}>{m.market} ({m.district})</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="cmd-field">
+              <label>{lang === 'ta' ? 'போக்குவரத்து செலவு (விருப்பம் ₹/qtl)' : 'Transport Cost (Optional ₹/qtl)'}</label>
+              <input
+                type="number"
+                min="0"
+                placeholder={lang === 'ta' ? 'சேர்க்கவில்லை' : 'Excluded unless entered'}
+                value={transportCost}
+                onChange={(e) => setTransportCost(e.target.value)}
+                className="rgb-input"
+              />
+            </div>
+
+            <button type="button" className="btn-green cmd-go-btn" onClick={() => handleAnalyzeSelection()} disabled={loading}>
+              {loading ? '...' : lang === 'ta' ? 'ஆய்வு செய்' : 'Analyze'}
             </button>
           </div>
-        </div>
-      </aside>
 
-      {/* MAIN CONTENT AREA */}
-      <div className="workspace">
-        {/* TOP COMMAND HEADER */}
-        <header className="top-bar">
-          <div>
-            <h1 className="page-heading">
-              {page === 'agent' && (lang === 'ta' ? 'இன்று விற்கலாமா அல்லது காத்திருக்கலாமா?' : 'Should I Sell My Crop Today or Wait?')}
-              {page === 'advisor' && (lang === 'ta' ? 'வேளாண் ஆலோசனை மையம்' : 'Agricultural Advisor Hub')}
-              {page === 'mandis' && (lang === 'ta' ? 'தமிழ்நாடு 177 மண்டிகள்' : 'Tamil Nadu Mandi Directory')}
-              {page === 'alerts' && (lang === 'ta' ? 'உறுதிப்படுத்தப்பட்ட விலை எச்சரிக்கைகள்' : 'Confirmed Price Alerts')}
-            </h1>
-            <p className="muted-sm">
-              {lang === 'ta'
-                ? 'தரவு சார்ந்த SELL / WAIT / NOT ENOUGH DATA முடிவு + கருவி செயல்பாட்டுப் பதிவு'
-                : 'Tool-grounded SELL / WAIT / NOT ENOUGH DATA engine with transparent provenance'}
-            </p>
-          </div>
-
-          <div className="crop-strip">
-            {crops.slice(0, 8).map((c) => (
+          <div className="crop-scroll-strip">
+            {crops.slice(0, 10).map((c) => (
               <button
                 key={c.id}
                 type="button"
-                className={`crop-pill-btn ${selectedCrop === c.id ? 'active' : ''}`}
+                className={`crop-chip-dark ${selectedCrop === c.id ? 'active' : ''}`}
                 onClick={() => handleAnalyzeSelection(c.id, selectedMandi)}
               >
                 <CropIcon3D crop={c.id} size={20} />
@@ -293,32 +283,24 @@ export default function App() {
               </button>
             ))}
           </div>
-        </header>
+        </section>
 
         {page === 'advisor' && <AdvisorPage lang={lang} />}
 
         {page === 'mandis' && (
-          <section className="bento-card">
-            <div className="section-head-row" style={{ marginBottom: 14 }}>
-              <h3 className="card-title">📍 {lang === 'ta' ? 'மண்டியைத் தேர்ந்தெடுத்து ஆய்வு செய்யவும்' : 'Click any Tamil Nadu Mandi to Analyze'}</h3>
+          <section className="rgb-card">
+            <div className="section-head" style={{ marginBottom: 14 }}>
+              <h3 className="card-heading">{lang === 'ta' ? '177 தமிழ்நாடு மண்டிகள்' : '177 Tamil Nadu Mandis'}</h3>
               <input
-                type="text"
-                value={marketSearch}
-                onChange={(e) => setMarketSearch(e.target.value)}
-                placeholder={lang === 'ta' ? 'மண்டி அல்லது மாவட்டம் தேடுக...' : 'Filter mandi or district...'}
-                className="field-input"
-                style={{ width: 240 }}
+                type="text" value={marketSearch} onChange={(e) => setMarketSearch(e.target.value)}
+                placeholder={lang === 'ta' ? 'மண்டி / மாவட்டம் தேடுக...' : 'Filter mandi or district...'}
+                className="rgb-input" style={{ width: 240 }}
               />
             </div>
-            <div className="mandi-grid">
+            <div className="mandis-grid-rgb">
               {filteredMarkets.slice(0, 60).map((m) => (
-                <button
-                  key={m.market}
-                  type="button"
-                  className="mandi-tile"
-                  onClick={() => handleAnalyzeSelection(selectedCrop, m.market)}
-                >
-                  <MandiPin3D size={24} />
+                <button key={m.market} type="button" className="mandi-card-dark" onClick={() => handleAnalyzeSelection(selectedCrop, m.market)}>
+                  <MandiPin3D size={22} />
                   <div style={{ textAlign: 'left' }}>
                     <strong>{m.market}</strong>
                     <div className="muted-sm">{m.district}</div>
@@ -330,20 +312,22 @@ export default function App() {
         )}
 
         {page === 'alerts' && (
-          <section className="bento-card">
-            <h3 className="card-title" style={{ marginBottom: 12 }}>🔔 {lang === 'ta' ? 'சேமிக்கப்பட்ட எச்சரிக்கைகள்' : 'Active Farmer Alerts'}</h3>
+          <section className="rgb-card">
+            <h3 className="card-heading" style={{ marginBottom: 12 }}>
+              <span className="inline-row"><BellSvg size={18} /> {lang === 'ta' ? 'உறுதிப்படுத்தப்பட்ட எச்சரிக்கைகள்' : 'Confirmed Farmer Alerts'}</span>
+            </h3>
             {savedAlerts.length === 0 ? (
-              <p className="muted">{lang === 'ta' ? 'இன்னும் எச்சரிக்கைகள் எதுவும் சேமிக்கப்படவில்லை.' : 'No confirmed alerts yet. Use "+10% Alert" on a Decision Card or ask the Copilot.'}</p>
+              <p className="muted">{lang === 'ta' ? 'சேமிக்கப்பட்ட எச்சரிக்கைகள் இல்லை.' : 'No confirmed alerts yet.'}</p>
             ) : (
-              <div className="alerts-grid">
+              <div className="alerts-grid-rgb">
                 {savedAlerts.map((a) => (
-                  <div className="alert-card" key={a.id}>
+                  <div className="alert-item-dark" key={a.id}>
                     <div>
-                      <strong>{a.crop}</strong> @ {a.mandi}
-                      <div className="muted-sm">Condition: <code>{a.condition}</code></div>
-                      <div className="muted-sm">Confirmed: {a.confirmed_at?.slice(0, 10)}</div>
+                      <strong>{a.crop}</strong> // {a.mandi}
+                      <div className="muted-sm"><code>{a.condition}</code></div>
+                      <div className="muted-sm">{a.confirmed_at?.slice(0, 10)}</div>
                     </div>
-                    <button type="button" className="icon-btn" onClick={() => deleteAlert(a.id)}>🗑️</button>
+                    <button type="button" className="btn-red-outline" onClick={() => deleteAlert(a.id)}>Delete</button>
                   </div>
                 ))}
               </div>
@@ -352,81 +336,82 @@ export default function App() {
         )}
 
         {page === 'agent' && (
-          <div className="copilot-layout">
-            {/* HERO DECISION */}
+          <div className="command-workspace">
             <DecisionCard
               decisionCard={decisionCard}
               lang={lang}
               onQuickAlert={(pending) => setPendingAlert(pending)}
             />
 
-            {/* BENTO ROW: CHART + COPILOT CHAT/TRACE */}
-            <div className="bento-split">
-              <div className="col-stack">
+            <div className="split-2col">
+              {/* LEFT: CHART + ACTIVITY TRACE */}
+              <div className="stack-col">
                 <PriceChart chartData={chartData} decisionCard={decisionCard} lang={lang} />
                 <ActivityLog activityLog={activityLog} mode={agentMode} lang={lang} />
               </div>
 
-              <div className="col-stack">
-                <section className="bento-card chat-box-card">
-                  <div className="section-head-row" style={{ marginBottom: 10 }}>
+              {/* RIGHT: AI CHAT TERMINAL */}
+              <div className="stack-col">
+                <section className="rgb-card chat-terminal">
+                  <div className="section-head" style={{ marginBottom: 10 }}>
                     <div>
-                      <h3 className="card-title">💬 {lang === 'ta' ? 'உழவன் AI உதவியாளர்' : 'Uzhavan AI Copilot'}</h3>
-                      <span className="muted-sm">{lang === 'ta' ? 'தமிழ் / English / குரல் உள்ளீடு' : 'Ask in Tamil, English, or Voice'}</span>
+                      <h3 className="card-heading">{lang === 'ta' ? 'உழவன் AI உரையாடல்' : 'Uzhavan AI Copilot'}</h3>
+                      <span className="muted-sm">{lang === 'ta' ? 'தமிழ் / English / குரல்' : 'Tamil, English & Voice'}</span>
                     </div>
+                    <span className="status-pill pill-green">TOOLS READY</span>
                   </div>
 
-                  <div className="chips-list">
+                  <div className="chip-row">
                     {QUICK_CHIPS[lang].map((chip, idx) => (
-                      <button key={idx} type="button" className="chip-btn" onClick={() => sendAgentMessage(chip, false)}>
+                      <button key={idx} type="button" className="chip-dark" onClick={() => sendAgentMessage(chip, false)}>
                         {chip}
                       </button>
                     ))}
                   </div>
 
-                  <div className="thread-scroll">
+                  <div className="chat-stream">
                     {messages.map((m, i) => (
-                      <div key={i} className={`msg-row ${m.role === 'user' ? 'is-user' : 'is-bot'}`}>
-                        <div className="msg-bubble">{m.text}</div>
+                      <div key={i} className={`chat-row ${m.role === 'user' ? 'row-user' : 'row-bot'}`}>
+                        <div className="bubble-rgb">{m.text}</div>
                       </div>
                     ))}
                     {loading && (
-                      <div className="msg-row is-bot">
-                        <div className="msg-bubble">⏳ {lang === 'ta' ? 'சந்தை கருவிகள் இயங்குகின்றன...' : 'Running market tools...'}</div>
+                      <div className="chat-row row-bot">
+                        <div className="bubble-rgb">{lang === 'ta' ? 'கருவிகள் சரிபார்க்கின்றன...' : 'Executing market tools...'}</div>
                       </div>
                     )}
                     <div ref={chatEndRef} />
                   </div>
 
                   {pendingAlert && (
-                    <div className="confirm-alert-banner">
+                    <div className="alert-confirm-rgb">
                       <div>
-                        <strong>🔔 {lang === 'ta' ? 'எச்சரிக்கையை உறுதிசெய்யவும்' : 'Confirm Price Alert'}</strong>
+                        <strong className="fg-red">{lang === 'ta' ? 'எச்சரிக்கையை உறுதிசெய்யவும்' : 'Confirm Price Alert'}</strong>
                         <div className="muted-sm">{pendingAlert.crop} @ {pendingAlert.mandi} ({pendingAlert.condition})</div>
                       </div>
                       <div className="inline-row">
-                        <button type="button" className="btn-primary" onClick={confirmPendingAlert}>
-                          ✓ {lang === 'ta' ? 'உறுதிசெய்' : 'Confirm'}
+                        <button type="button" className="btn-green" onClick={confirmPendingAlert}>
+                          {lang === 'ta' ? 'உறுதிசெய்' : 'Confirm'}
                         </button>
-                        <button type="button" className="icon-btn" onClick={() => setPendingAlert(null)}>✕</button>
+                        <button type="button" className="btn-dark-sm" onClick={() => setPendingAlert(null)}>✕</button>
                       </div>
                     </div>
                   )}
 
-                  <form className="composer-bar" onSubmit={(e) => { e.preventDefault(); sendAgentMessage(); }}>
-                    <button type="button" className={`mic-btn ${listening ? 'listening' : ''}`} onClick={startVoiceInput} title="Voice input">
-                      🎙️
+                  <form className="chat-form-rgb" onSubmit={(e) => { e.preventDefault(); sendAgentMessage(); }}>
+                    <button type="button" className={`mic-rgb ${listening ? 'active' : ''}`} onClick={startVoiceInput} aria-label="Voice input">
+                      <MicSvg size={18} />
                     </button>
                     <input
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      placeholder={lang === 'ta' ? 'கேள்வி கேளுங்கள் (எ.கா: மதுரை தக்காளி)...' : 'Ask about a crop & mandi...'}
-                      className="field-input"
+                      placeholder={lang === 'ta' ? 'கேள்வி கேளுங்கள் (மதுரை தக்காளி)...' : 'Ask: Should I sell Tomato in Madurai?'}
+                      className="rgb-input"
                       style={{ flex: 1 }}
                     />
-                    <button type="submit" className="btn-primary" disabled={loading}>
-                      {lang === 'ta' ? 'அனுப்பு' : 'Ask'}
+                    <button type="submit" className="btn-green" disabled={loading}>
+                      {lang === 'ta' ? 'அனுப்பு' : 'Send'}
                     </button>
                   </form>
                 </section>
@@ -434,7 +419,7 @@ export default function App() {
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       <AuthModal
         isOpen={authOpen}

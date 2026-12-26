@@ -41,21 +41,21 @@ export default function AuthModal({ isOpen, onClose, user, onAuthSuccess, onLogo
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <div className="section-head-row" style={{ marginBottom: 14 }}>
-          <h3 className="card-title">
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal-rgb" onClick={(e) => e.stopPropagation()}>
+        <div className="section-head" style={{ marginBottom: 14 }}>
+          <h3 className="card-heading">
             {user ? (lang === 'ta' ? 'விவசாயி சுயவிவரம்' : 'Farmer Profile') : mode === 'login' ? (lang === 'ta' ? 'விவசாயி உள்நுழைவு' : 'Farmer Sign In') : (lang === 'ta' ? 'புதிய கணக்கு' : 'Register Farmer')}
           </h3>
-          <button type="button" className="icon-btn" onClick={onClose}>✕</button>
+          <button type="button" className="btn-dark-sm" onClick={onClose}>✕</button>
         </div>
 
         {user ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div><strong>{user.full_name}</strong></div>
-            <div className="muted-sm">📞 {user.phone} • 📍 {user.preferred_mandi} ({user.district})</div>
-            <div className="muted-sm">🔐 PBKDF2 Salted Auth Active</div>
-            <button type="button" className="btn-ghost" onClick={() => { onLogout(); onClose(); }}>
+            <strong>{user.full_name}</strong>
+            <div className="muted-sm">{user.phone} • {user.preferred_mandi} ({user.district})</div>
+            <div className="fg-green" style={{ fontSize: '0.82rem' }}>PBKDF2 Salted Session Active</div>
+            <button type="button" className="btn-red" onClick={() => { onLogout(); onClose(); }}>
               {lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}
             </button>
           </div>
@@ -63,24 +63,20 @@ export default function AuthModal({ isOpen, onClose, user, onAuthSuccess, onLogo
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {mode === 'register' && (
               <>
-                <input
-                  type="text" required placeholder={lang === 'ta' ? 'முழு பெயர்' : 'Full Name'}
-                  value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  className="field-input"
-                />
+                <input type="text" required placeholder={lang === 'ta' ? 'முழு பெயர்' : 'Full Name'} value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="rgb-input" />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <input type="text" placeholder="District" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="field-input" />
-                  <input type="text" placeholder="Mandi" value={form.preferred_mandi} onChange={(e) => setForm({ ...form, preferred_mandi: e.target.value })} className="field-input" />
+                  <input type="text" placeholder="District" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="rgb-input" />
+                  <input type="text" placeholder="Mandi" value={form.preferred_mandi} onChange={(e) => setForm({ ...form, preferred_mandi: e.target.value })} className="rgb-input" />
                 </div>
               </>
             )}
-            <input type="tel" required placeholder={lang === 'ta' ? '10 இலக்க கைபேசி எண்' : '10-digit Mobile Number'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="field-input" />
-            <input type="password" required minLength={4} placeholder={lang === 'ta' ? 'கடவுச்சொல் / PIN' : 'Password / PIN'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="field-input" />
-            {error && <div className="error-banner">{error}</div>}
-            <button type="submit" className="btn-primary" disabled={loading}>
+            <input type="tel" required placeholder={lang === 'ta' ? '10 இலக்க கைபேசி எண்' : '10-digit Mobile Number'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="rgb-input" />
+            <input type="password" required minLength={4} placeholder={lang === 'ta' ? 'கடவுச்சொல் / PIN' : 'Password / PIN'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="rgb-input" />
+            {error && <div className="err-box">{error}</div>}
+            <button type="submit" className="btn-green" disabled={loading}>
               {loading ? '...' : mode === 'login' ? (lang === 'ta' ? 'உள்நுழை' : 'Sign In') : (lang === 'ta' ? 'பதிவு செய்' : 'Register')}
             </button>
-            <button type="button" className="text-link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
+            <button type="button" className="link-green" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
               {mode === 'login' ? (lang === 'ta' ? 'புதிய கணக்கு உருவாக்கவா?' : 'Create new account') : (lang === 'ta' ? 'ஏற்கனவே கணக்கு உள்ளதா?' : 'Back to Sign In')}
             </button>
           </form>
