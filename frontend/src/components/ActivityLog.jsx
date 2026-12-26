@@ -5,58 +5,48 @@ export default function ActivityLog({ activityLog = [], mode = '', lang = 'ta' }
   const [expandedIdx, setExpandedIdx] = useState(null);
 
   return (
-    <div className="card-3d activity-card">
-      <div className="activity-header">
-        <div className="inline-flex-center">
-          <AgentCube3D size={28} />
+    <section className="bento-card activity-section">
+      <div className="section-head-row" style={{ marginBottom: 10 }}>
+        <div className="inline-row">
+          <AgentCube3D size={26} />
           <div>
-            <h3>{lang === 'ta' ? 'கருவி செயல்பாட்டுப் பதிவு' : 'Agent Tool Activity Log'}</h3>
-            <span className="muted-sm">
-              {mode ? `Mode: ${mode}` : lang === 'ta' ? 'ஒவ்வொரு கருவி அழைப்பும் நேரடியாகப் பதிவாகும்' : 'Live trace of every tool call & result'}
-            </span>
+            <h3 className="card-title">{lang === 'ta' ? 'கருவி செயல்பாட்டுப் பதிவு' : 'Tool Execution Trace'}</h3>
+            <span className="muted-sm">{mode || 'Live agent tool calls'}</span>
           </div>
         </div>
-        <span className="count-pill">{activityLog.length} calls</span>
+        <span className="count-chip">{activityLog.length} calls</span>
       </div>
 
       {activityLog.length === 0 ? (
-        <div className="muted-sm" style={{ padding: '10px 0' }}>
-          {lang === 'ta'
-            ? 'இன்னும் கருவிகள் அழைக்கப்படவில்லை. முகவர் அரட்டையில் கேள்வி கேளுங்கள்.'
-            : 'No tool calls yet. Ask the agent a question to inspect live tool execution.'}
-        </div>
+        <p className="muted-sm">
+          {lang === 'ta' ? 'கேள்வி கேட்டவுடன் கருவிகளின் செயல்பாடு இங்கே தெரியும்.' : 'Tool calls and outputs will appear here.'}
+        </p>
       ) : (
-        <div className="activity-list">
+        <div className="trace-timeline">
           {activityLog.map((item, idx) => {
-            const isOpen = expandedIdx === idx;
+            const open = expandedIdx === idx;
             return (
-              <div className={`activity-item ${item.ok ? 'act-ok' : 'act-err'}`} key={`${item.tool}_${idx}`}>
-                <button
-                  type="button"
-                  className="activity-row-btn"
-                  onClick={() => setExpandedIdx(isOpen ? null : idx)}
-                >
-                  <div className="act-left">
-                    <span className={`act-dot ${item.ok ? 'dot-green' : 'dot-red'}`} />
-                    <code className="tool-name">{item.tool}</code>
-                    <span className="tool-args">
-                      ({Object.entries(item.args || {}).map(([k, v]) => `${k}=${v ?? 'null'}`).join(', ')})
+              <div className="trace-step" key={`${item.tool}_${idx}`}>
+                <button type="button" className="trace-btn" onClick={() => setExpandedIdx(open ? null : idx)}>
+                  <div className="trace-left">
+                    <span className={`trace-dot ${item.ok ? 'dot-ok' : 'dot-fail'}`} />
+                    <code className="trace-fn">{item.tool}</code>
+                    <span className="trace-args">
+                      ({Object.entries(item.args || {}).map(([k, v]) => `${k}: ${v ?? 'null'}`).join(', ')})
                     </span>
                   </div>
-                  <div className="act-right">
-                    <span className="act-summary">{item.summary}</span>
-                    <span className="act-time">{item.duration_ms} ms</span>
-                    <span>{isOpen ? '▲' : '▼'}</span>
+                  <div className="trace-right">
+                    <span className="trace-summary">{item.summary}</span>
+                    <span className="trace-ms">{item.duration_ms}ms</span>
+                    <span className="muted-sm">{open ? '▲' : '▼'}</span>
                   </div>
                 </button>
-                {isOpen && (
-                  <pre className="act-json">{JSON.stringify(item.result, null, 2)}</pre>
-                )}
+                {open && <pre className="trace-json">{JSON.stringify(item.result, null, 2)}</pre>}
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

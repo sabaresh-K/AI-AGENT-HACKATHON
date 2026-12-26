@@ -6,13 +6,13 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
 
   if (!chartData || !chartData.history || chartData.history.length === 0) {
     return (
-      <div className="card-3d chart-empty">
-        <div className="empty-state-badge">📊</div>
-        <h3>{lang === 'ta' ? 'விலை வரைபடம்' : 'Price & Forecast Chart'}</h3>
+      <div className="bento-card chart-empty">
+        <div className="empty-icon">📈</div>
+        <h3>{lang === 'ta' ? 'சந்தை விலை & கணிப்பு வரைபடம்' : 'Price Trend & 7-Day Forecast'}</h3>
         <p className="muted">
           {lang === 'ta'
-            ? 'ஒரு பயிர் மற்றும் சந்தையைத் தேர்ந்தெடுத்து விலை போக்கு மற்றும் 7 நாள் கணிப்பைப் பார்க்கவும்.'
-            : 'Select a crop and mandi or ask the agent to render the historical trend and 7-day forecast.'}
+            ? 'பயிர் மற்றும் சந்தையைத் தேர்ந்தெடுத்தவுடன் கடந்த 30 நாட்கள் + 7 நாள் கணிப்பு இங்கே தோன்றும்.'
+            : 'Choose a crop and mandi to inspect the 30-day trend, STL baseline, and 7-day forecast.'}
         </p>
       </div>
     );
@@ -27,7 +27,6 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
       trend: Number(h.trend || h.modal_price),
       isForecast: false,
       isAnomaly: Boolean(h.is_anomaly),
-      source: h.source,
     })),
     ...forecast.map((f) => ({
       date: f.date,
@@ -36,7 +35,6 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
       upper: Number(f.upper_bound),
       isForecast: true,
       isAnomaly: false,
-      source: 'forecast_model',
     })),
   ];
 
@@ -47,10 +45,10 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
   const maxVal = Math.ceil(Math.max(...allVals) * 1.08) || 100;
 
   const W = 720;
-  const H = 260;
-  const padL = 58;
-  const padR = 20;
-  const padT = 20;
+  const H = 265;
+  const padL = 56;
+  const padR = 18;
+  const padT = 18;
   const padB = 34;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
@@ -64,10 +62,7 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
 
   const histLine = histPoints.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(d.price).toFixed(1)}`).join(' ');
   const histArea = `${histLine} L ${xFor(histPoints.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xFor(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-
-  const trendLine = histPoints
-    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(d.trend).toFixed(1)}`)
-    .join(' ');
+  const trendLine = histPoints.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(d.trend).toFixed(1)}`).join(' ');
 
   const fcLine =
     fcPoints.length > 0 && histPoints.length > 0
@@ -92,57 +87,62 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
   const nearby = decisionCard?.nearby_options?.slice(0, 5) || [];
 
   return (
-    <div className="card-3d chart-card">
-      <div className="chart-header">
+    <section className="bento-card chart-section">
+      <div className="section-head-row">
         <div>
-          <h3>
+          <h3 className="card-title">
             📈 {chartData.crop} — {chartData.mandi}
           </h3>
           <span className="muted-sm">
-            {lang === 'ta' ? 'கடந்த 30 நாட்கள் + 7 நாள் கணிப்பு (₹/குவிண்டால்)' : '30-Day History + 7-Day Forecast (₹/Quintal)'}
+            {lang === 'ta' ? 'கடந்த 30 நாட்கள் + 7 நாள் கணிப்பு (₹/குவிண்டால்)' : '30-Day History & 7-Day Projection (₹/Quintal)'}
           </span>
         </div>
-        <div className="badge-row">
-          <span className={`source-pill ${chartData.is_demo ? 'pill-demo' : 'pill-live'}`}>
-            {chartData.is_demo
-              ? lang === 'ta'
-                ? '⚠️ மாதிரி தரவு (Demo data)'
-                : '⚠️ Demo data'
-              : lang === 'ta'
-              ? '🟢 நேரடி தரவு'
-              : '🟢 Live data'}
+        <div className="chart-badges">
+          <span className={`prov-badge ${chartData.is_demo ? 'badge-demo' : 'badge-live'}`}>
+            {chartData.is_demo ? '⚠️ Demo data' : '🟢 Live data'}
           </span>
           {hovered && (
-            <span className="hover-readout">
-              {hovered.date}: <strong>₹{Math.round(hovered.price)}</strong>/qtl
+            <span className="readout-pill">
+              {hovered.date} • <strong>₹{Math.round(hovered.price)}</strong>
             </span>
           )}
         </div>
       </div>
 
-      <div className="svg-chart-wrap">
-        <svg viewBox={`0 0 ${W} ${H}`} className="price-svg" role="img" aria-label="Price history and forecast chart">
+      <div className="chart-canvas-box">
+        <svg viewBox={`0 0 ${W} ${H}`} className="price-svg" role="img" aria-label="Price chart">
           <defs>
-            <linearGradient id="histFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.38" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+            <linearGradient id="areaGreen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#16a34a" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#16a34a" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
           {yTicks.map((val) => (
             <g key={val}>
-              <line x1={padL} y1={yFor(val)} x2={W - padR} y2={yFor(val)} stroke="rgba(148,163,184,0.18)" strokeDasharray="3 3" />
-              <text x={padL - 8} y={yFor(val) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">
+              <line x1={padL} y1={yFor(val)} x2={W - padR} y2={yFor(val)} stroke="#e2ece6" strokeDasharray="3 3" />
+              <text x={padL - 8} y={yFor(val) + 4} textAnchor="end" fontSize="11" fill="#64748b">
                 ₹{val}
               </text>
             </g>
           ))}
 
-          {fcBand && <path d={fcBand} fill="rgba(245, 158, 11, 0.16)" />}
-          <path d={histArea} fill="url(#histFill)" />
-          <path d={trendLine} fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeDasharray="5 4" />
-          <path d={histLine} fill="none" stroke="#10b981" strokeWidth="2.8" strokeLinejoin="round" />
-          {fcLine && <path d={fcLine} fill="none" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="6 3" />}
+          {fcBand && <path d={fcBand} fill="rgba(217, 119, 6, 0.14)" />}
+          <path d={histArea} fill="url(#areaGreen)" />
+          <path d={trendLine} fill="none" stroke="#0284c7" strokeWidth="1.8" strokeDasharray="5 4" />
+          <path d={histLine} fill="none" stroke="#15803d" strokeWidth="2.8" strokeLinejoin="round" />
+          {fcLine && <path d={fcLine} fill="none" stroke="#d97706" strokeWidth="2.6" strokeDasharray="6 3" />}
+
+          {hoverIdx !== null && (
+            <line
+              x1={xFor(hoverIdx)}
+              y1={padT}
+              x2={xFor(hoverIdx)}
+              y2={padT + plotH}
+              stroke="#94a3b8"
+              strokeDasharray="3 3"
+            />
+          )}
 
           {combined.map((d, idx) => (
             <g key={`${d.date}_${idx}`}>
@@ -151,9 +151,9 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
                   cx={xFor(idx)}
                   cy={yFor(d.price)}
                   r={hoverIdx === idx ? 6 : d.isAnomaly ? 5 : 3.5}
-                  fill={d.isAnomaly ? '#ef4444' : d.isForecast ? '#f59e0b' : '#10b981'}
+                  fill={d.isAnomaly ? '#dc2626' : d.isForecast ? '#d97706' : '#15803d'}
                   stroke="#ffffff"
-                  strokeWidth="1.5"
+                  strokeWidth="1.8"
                 />
               )}
               <rect
@@ -168,62 +168,62 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
             </g>
           ))}
 
-          {/* X-axis key dates */}
           {[0, Math.floor(histPoints.length / 2), histPoints.length - 1, combined.length - 1]
             .filter((v, idx, arr) => v >= 0 && v < combined.length && arr.indexOf(v) === idx)
             .map((idx) => (
-              <text key={idx} x={xFor(idx)} y={H - 8} textAnchor="middle" fontSize="10.5" fill="#94a3b8">
+              <text key={idx} x={xFor(idx)} y={H - 8} textAnchor="middle" fontSize="10.5" fill="#64748b">
                 {combined[idx].date.slice(5)}
               </text>
             ))}
         </svg>
 
-        <div className="chart-legend">
-          <span><i className="dot dot-green" /> {lang === 'ta' ? 'சந்தை விலை' : 'Modal Price'}</span>
-          <span><i className="dot dot-blue" /> {lang === 'ta' ? 'STL போக்கு' : 'STL Trend'}</span>
-          <span><i className="dot dot-amber" /> {lang === 'ta' ? '7 நாள் கணிப்பு' : '7-Day Forecast'}</span>
-          <span><i className="dot dot-red" /> {lang === 'ta' ? 'அசாதாரண மாற்றம்' : 'Anomaly'}</span>
+        <div className="legend-strip">
+          <span><i className="lg-dot lg-green" /> {lang === 'ta' ? 'சந்தை விலை' : 'Modal Price'}</span>
+          <span><i className="lg-dot lg-blue" /> {lang === 'ta' ? 'STL போக்கு' : 'STL Trend'}</span>
+          <span><i className="lg-dot lg-amber" /> {lang === 'ta' ? '7 நாள் கணிப்பு' : '7-Day Forecast'}</span>
+          <span><i className="lg-dot lg-red" /> {lang === 'ta' ? 'விலை மாற்றம்' : 'Anomaly'}</span>
         </div>
       </div>
 
       {nearby.length > 0 && (
-        <div className="nearby-visual-block">
-          <div className="nearby-header">
-            <span className="inline-flex-center">
+        <div className="nearby-section">
+          <div className="section-head-row" style={{ marginBottom: 10 }}>
+            <span className="inline-row">
               <MandiPin3D size={24} />
-              <strong>{lang === 'ta' ? 'அருகிலுள்ள சந்தை ஒப்பீடு' : 'Nearby Mandis Comparison'}</strong>
+              <strong>{lang === 'ta' ? 'அருகிலுள்ள மண்டிகள் ஒப்பீடு' : 'Nearby Mandis Price & Distance'}</strong>
             </span>
-            <span className="transport-warning-pill">
+            <span className="transport-chip">
               {decisionCard.transport_cost_included
                 ? lang === 'ta'
-                  ? '✓ போக்குவரத்து செலவு கழிக்கப்பட்டது'
+                  ? '✓ போக்குவரத்து செலவு சேர்க்கப்பட்டது'
                   : '✓ Transport cost included'
                 : lang === 'ta'
                 ? '⚠️ போக்குவரத்து செலவு சேர்க்கப்படவில்லை'
                 : '⚠️ Transport cost NOT included'}
             </span>
           </div>
-          <div className="nearby-bars">
+
+          <div className="nearby-list">
             {nearby.map((n) => {
               const maxP = Math.max(...nearby.map((x) => x.modal_price), decisionCard.modal_price || 1);
-              const pct = Math.max(15, Math.round((n.modal_price / maxP) * 100));
+              const pct = Math.max(18, Math.round((n.modal_price / maxP) * 100));
               return (
-                <div className="nearby-row" key={n.market}>
-                  <div className="nearby-meta">
-                    <span className="nearby-name">{n.market}</span>
-                    <span className="nearby-dist">{n.distance_km} km</span>
+                <div className="nearby-item" key={n.market}>
+                  <div className="nearby-name-col">
+                    <strong>{n.market}</strong>
+                    <span className="muted-sm">{n.distance_km} km</span>
                   </div>
-                  <div className="nearby-bar-track">
-                    <div className="nearby-bar-fill" style={{ width: `${pct}%` }} />
+                  <div className="nearby-progress-track">
+                    <div className="nearby-progress-bar" style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="nearby-price">
+                  <div className="nearby-price-col">
                     <strong>₹{n.modal_price}</strong>
-                    <span className={n.price_diff >= 0 ? 'diff-pos' : 'diff-neg'}>
-                      ({n.price_diff >= 0 ? `+₹${n.price_diff}` : `-₹${Math.abs(n.price_diff)}`})
+                    <span className={n.price_diff >= 0 ? 'txt-up' : 'txt-down'}>
+                      {n.price_diff >= 0 ? `+₹${n.price_diff}` : `-₹${Math.abs(n.price_diff)}`}
                     </span>
                     {n.transport_cost_included && (
-                      <span className="net-gain-tag">
-                        Net: {n.net_gain >= 0 ? `+₹${n.net_gain}` : `-₹${Math.abs(n.net_gain)}`}
+                      <span className="net-pill">
+                        Net {n.net_gain >= 0 ? `+₹${n.net_gain}` : `-₹${Math.abs(n.net_gain)}`}
                       </span>
                     )}
                   </div>
@@ -233,6 +233,6 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
