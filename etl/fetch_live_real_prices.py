@@ -13,8 +13,6 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List
 import requests
 from bs4 import BeautifulSoup
-import pandas as pd
-import numpy as np
 
 from config.config import (
     DB_PATH,
@@ -139,13 +137,15 @@ def fetch_city_specific_rates() -> Dict[str, Dict[str, float]]:
     return city_rates
 
 
-def generate_real_mandi_dataset(num_days: int = 90, use_network: bool = True) -> pd.DataFrame:
+def generate_real_mandi_dataset(num_days: int = 90, use_network: bool = True):
     """
     Builds a 90-day dataset across Tamil Nadu mandis.
     - Today's scraped live rates are labeled `live_scraped_today`.
     - Backward simulated history and fallback benchmark rows are labeled `demo_simulated`.
     - No artificial price spikes are injected.
     """
+    import pandas as pd
+    import numpy as np
     np.random.seed(42)
     random.seed(42)
 
@@ -249,6 +249,100 @@ def populate_real_market_data(num_days: int = 90, db_path=DB_PATH, use_network: 
     return count
 
 
+def fast_pure_python_seed(db_path=DB_PATH, num_days: int = 14, use_network: bool = True) -> int:
+    """
+    Zero-dependency pure-Python seeder for serverless cold starts (<1.5s).
+    Seeds mandi_prices and latest anomalies across all 177 TN mandis & 20 crops.
+    """
+    ensure_db_schema(db_path)
+    random.seed(42)
+    coords_dict = load_mandi_coords()
+    if not coords_dict:
+        return 0
+
+    scraped_live = fetch_live_tn_wholesale_rates() if use_network else {}
+    end_date = datetime.now()
+    date_list = [end_date - timedelta(days=i) for i in reversed(range(num_days))]
+
+    price_rows = []
+    anom_rows = []
+
+    for crop_name, cfg in DEFAULT_REAL_PRICES.items():
+        has_live = crop_name in scraped_live
+        base_modal = scraped_live.get(crop_name, cfg["modal"])
+        variety = cfg["variety"]
+        vol = cfg["vol"]
+
+        for market_name, m_info in coords_dict.items():
+            district = m_info.get("district", market_name)
+            lat = m_info["lat"]
+            lng = m_info["lng"]
+
+            seed_val = sum(ord(c) for c in (market_name + crop_name))
+            spread_pct = ((seed_val % 11) - 5) * 0.01
+            today_price = round(base_modal * (1.0 + spread_pct), 2)
+
+            prices = [0.0] * num_days
+            prices[-1] = today_price
+            curr = today_price
+            for d in reversed(range(num_days - 1)):
+                dt = date_list[d]
+                seasonal_pct = math.sin(dt.weekday() / 7.0 * 2 * math.pi) * 0.015
+                noise_pct = random.gauss(0.0, vol * 0.5)
+                drift = 0.02 * (base_modal - curr)
+                prev_p = max(curr - drift + (noise_pct - seasonal_pct) * base_modal, base_modal * 0.6)
+                prices[d] = round(prev_p, 2)
+                curr = prev_p
+
+            for day_idx, dt in enumerate(date_list):
+                dstr = dt.strftime("%Y-%m-%d")
+                p = prices[day_idx]
+                is_today = (day_idx == num_days - 1)
+                src = SOURCE_LIVE_SCRAPED if (is_today and has_live) else SOURCE_DEMO
+                price_rows.append((
+                    dstr, "Tamil Nadu", district, market_name, crop_name, variety,
+                    round(p * cfg["min_ratio"], 2), round(p * cfg["max_ratio"], 2), p,
+                    round(max(5.0, random.gauss(30.0, 8.0)), 2), lat, lng, src
+                ))
+
+            prev_p = prices[-2] if num_days >= 2 else today_price
+            pct_chg = round(((today_price - prev_p) / prev_p) * 100.0, 2) if prev_p > 0 else 0.0
+            trend_avg = round(sum(prices[-7:]) / min(7, len(prices)), 2)
+            anom_rows.append((
+                date_list[-1].strftime("%Y-%m-%d"), market_name, crop_name, variety, today_price,
+                trend_avg, 0.0, round(today_price - trend_avg, 2), pct_chg,
+                round(pct_chg / 10.0, 2), 0, 0.0, round(min(abs(pct_chg) / 25.0, 1.0), 3),
+                0, 0, "", 0.0, 0.0, 0.0, "",
+                SOURCE_LIVE_SCRAPED if has_live else SOURCE_DEMO,
+            ))
+
+    conn = get_connection(db_path)
+    cur = conn.cursor()
+    cur.executemany(
+        """
+        INSERT OR REPLACE INTO mandi_prices (
+            date, state, district, market, commodity, variety,
+            min_price, max_price, modal_price, arrivals_tonnes, market_lat, market_lng, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        price_rows,
+    )
+    cur.executemany(
+        """
+        INSERT OR REPLACE INTO anomalies (
+            date, market, commodity, variety, modal_price, trend, seasonal, residual,
+            pct_change_dod, z_score, iqr_outlier, iforest_score, anomaly_score,
+            is_anomaly, is_confirmed, nearby_markets, nearby_median_change,
+            nearby_median_price, divergence_pct, alert_message, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        anom_rows,
+    )
+    conn.commit()
+    conn.close()
+    return len(price_rows)
+
+
 def update_today_live_prices(db_path=DB_PATH) -> Dict[str, Any]:
     """Scrapes latest wholesale rates and updates today's records with honest source flags."""
     ensure_db_schema(db_path)
@@ -304,7 +398,7 @@ def update_today_live_prices(db_path=DB_PATH) -> Dict[str, Any]:
                 "source": row_source,
             })
 
-    df = pd.DataFrame(records)
+    df = records
     save_to_db(df, db_path=db_path)
 
     conn = get_connection(db_path)

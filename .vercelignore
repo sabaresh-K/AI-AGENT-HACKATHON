@@ -1,0 +1,9 @@
+tests/
+frontend/node_modules/
+frontend/src/
+data/raw/
+data/processed/
+.pytest_cache/
+__pycache__/
+.env
+.git/

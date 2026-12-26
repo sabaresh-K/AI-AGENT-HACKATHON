@@ -4,22 +4,22 @@ Provides mandi market intelligence, agricultural advisory services,
 tool-calling AI agent, PBKDF2 salted auth, and React SPA serving.
 """
 
+import gzip
 import logging
+import shutil
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config.config import BASE_DIR, DB_PATH, GROQ_API_KEY
+from config.config import BASE_DIR, DB_PATH, GROQ_API_KEY, IS_VERCEL
 from etl.clean import ensure_db_schema, get_connection, load_mandi_coords
-from etl.fetch_live_real_prices import DEFAULT_REAL_PRICES, update_today_live_prices
-from run_pipeline import run_pipeline
+from etl.fetch_live_real_prices import fast_pure_python_seed, update_today_live_prices
 from agent.tools import (
     get_price_history,
     get_forecast,
@@ -50,7 +50,7 @@ from api.auth import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-scheduler = AsyncIOScheduler()
+scheduler = None
 _API_CACHE: Dict[str, Any] = {}
 
 
@@ -89,21 +89,33 @@ def _bootstrap_database_if_needed() -> None:
     row = conn.execute("SELECT COUNT(*) AS cnt, MAX(date) AS max_date FROM mandi_prices").fetchone()
     conn.close()
     if not row or row["cnt"] == 0:
-        logger.info("Empty database detected — initializing Tamil Nadu mandi baseline dataset...")
-        run_pipeline(db_path=DB_PATH, use_network=True)
+        logger.info("Empty database detected — fast seeding Tamil Nadu mandi baseline dataset...")
+        if IS_VERCEL:
+            fast_pure_python_seed(db_path=DB_PATH, num_days=14, use_network=True)
+        else:
+            try:
+                from run_pipeline import run_pipeline
+                run_pipeline(db_path=DB_PATH, use_network=True, num_days=14)
+            except ImportError:
+                fast_pure_python_seed(db_path=DB_PATH, num_days=14, use_network=True)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global scheduler
     _bootstrap_database_if_needed()
-    try:
-        scheduler.add_job(run_pipeline, "cron", hour=6, minute=0, id="daily_pipeline", replace_existing=True)
-        scheduler.start()
-    except Exception as e:
-        logger.warning(f"Scheduler start skipped: {e}")
+    if not IS_VERCEL:
+        try:
+            from apscheduler.schedulers.asyncio import AsyncIOScheduler
+            from run_pipeline import run_pipeline
+            scheduler = AsyncIOScheduler()
+            scheduler.add_job(run_pipeline, "cron", hour=6, minute=0, id="daily_pipeline", replace_existing=True)
+            scheduler.start()
+        except Exception as e:
+            logger.warning(f"Scheduler start skipped: {e}")
     yield
     try:
-        if scheduler.running:
+        if scheduler and scheduler.running:
             scheduler.shutdown(wait=False)
     except Exception:
         pass
@@ -314,6 +326,7 @@ def api_refresh_live():
 
 @app.post("/api/pipeline/run")
 def api_run_pipeline():
+    from run_pipeline import run_pipeline
     df = run_pipeline(db_path=DB_PATH, use_network=True)
     clear_api_cache()
     return {"status": "success", "rows_processed": len(df)}

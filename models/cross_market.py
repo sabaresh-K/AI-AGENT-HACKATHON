@@ -4,8 +4,6 @@ Spatial sanity checker using Haversine distance.
 """
 
 import math
-import pandas as pd
-import numpy as np
 
 from config.config import (
     CROSS_MARKET_NEIGHBOR_COUNT,
@@ -27,7 +25,8 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     return R * c
 
 
-def evaluate_cross_market_anomalies(df: pd.DataFrame) -> pd.DataFrame:
+def evaluate_cross_market_anomalies(df):
+    import numpy as np
     df_out = df.copy()
     if df_out.empty:
         df_out["nearby_markets"] = ""

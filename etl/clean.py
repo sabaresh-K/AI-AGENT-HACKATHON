@@ -8,8 +8,7 @@ import json
 import logging
 import sqlite3
 from datetime import datetime
-from typing import List, Dict, Any, Optional
-import pandas as pd
+from typing import List, Dict, Any, Optional, Union
 
 from config.config import (
     DB_PATH,
@@ -143,7 +142,7 @@ def ensure_db_schema(db_path=DB_PATH) -> None:
 
 def parse_date(date_str: Any) -> Optional[str]:
     """Parses various date formats from Agmarknet API into YYYY-MM-DD."""
-    if not date_str or pd.isna(date_str):
+    if date_str is None or str(date_str).strip().lower() in ("", "nan", "none"):
         return None
     date_str = str(date_str).strip()
     formats = ["%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%Y/%m/%d", "%d %b %Y", "%d-%b-%Y"]
@@ -155,8 +154,9 @@ def parse_date(date_str: Any) -> Optional[str]:
     return None
 
 
-def clean_records(raw_records: List[Dict[str, Any]], source: str = SOURCE_AGMARKNET) -> pd.DataFrame:
+def clean_records(raw_records: List[Dict[str, Any]], source: str = SOURCE_AGMARKNET):
     """Cleans raw Agmarknet dicts into a structured Pandas DataFrame with provenance."""
+    import pandas as pd
     if not raw_records:
         return pd.DataFrame()
 
@@ -231,15 +231,17 @@ def clean_records(raw_records: List[Dict[str, Any]], source: str = SOURCE_AGMARK
     return df
 
 
-def save_to_db(df: pd.DataFrame, db_path=DB_PATH) -> int:
-    """Upserts cleaned DataFrame into SQLite mandi_prices table."""
+def save_to_db(df: Union[List[Dict[str, Any]], Any], db_path=DB_PATH) -> int:
+    """Upserts cleaned DataFrame or list of record dicts into SQLite mandi_prices table."""
     ensure_db_schema(db_path)
-    if df.empty:
-        return 0
-
-    df_save = df.copy()
-    if "source" not in df_save.columns:
-        df_save["source"] = SOURCE_DEMO
+    if hasattr(df, "to_dict"):
+        if df.empty:
+            return 0
+        records = df.to_dict(orient="records")
+    else:
+        records = list(df or [])
+        if not records:
+            return 0
 
     conn = get_connection(db_path)
     cursor = conn.cursor()
@@ -265,7 +267,7 @@ def save_to_db(df: pd.DataFrame, db_path=DB_PATH) -> int:
             r["min_price"], r["max_price"], r["modal_price"], r["arrivals_tonnes"],
             r["market_lat"], r["market_lng"], r.get("source", SOURCE_DEMO),
         )
-        for r in df_save.to_dict(orient="records")
+        for r in records
     ]
     cursor.executemany(insert_sql, tuples)
     conn.commit()

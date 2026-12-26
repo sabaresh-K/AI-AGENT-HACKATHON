@@ -1,31 +1,38 @@
 """
 Forecasting Module: models/forecast.py
 Generates 7-day forward-looking price projections using an AR(1) + weekly seasonality model.
+Implemented in pure Python so serverless deployments require no heavy array dependencies.
 """
 
 import math
-from typing import List, Dict, Any
-from datetime import timedelta
-import pandas as pd
-import numpy as np
+from datetime import datetime, timedelta
+from typing import List, Dict, Any, Union
 
 
-def generate_7day_forecast(df_series: pd.DataFrame, days_ahead: int = 7) -> List[Dict[str, Any]]:
-    if df_series.empty or len(df_series) < 3:
+def generate_7day_forecast(df_series: Union[List[Dict[str, Any]], Any], days_ahead: int = 7) -> List[Dict[str, Any]]:
+    if hasattr(df_series, "to_dict"):
+        rows = df_series.to_dict(orient="records")
+    else:
+        rows = list(df_series or [])
+
+    if len(rows) < 3:
         return []
 
-    df = df_series.sort_values("date").reset_index(drop=True)
-    prices = df["modal_price"].values
-    last_price = float(prices[-1])
-    last_date = pd.to_datetime(df["date"].iloc[-1])
+    rows.sort(key=lambda r: str(r["date"]))
+    prices = [float(r["modal_price"]) for r in rows]
+    last_price = prices[-1]
+    last_date = datetime.strptime(str(rows[-1]["date"])[:10], "%Y-%m-%d")
 
     if len(prices) >= 7:
         recent_window = prices[-7:]
-        momentum = float(np.mean(np.diff(recent_window)))
-        volatility = float(np.std(recent_window))
+        diffs = [recent_window[i] - recent_window[i - 1] for i in range(1, len(recent_window))]
+        momentum = sum(diffs) / len(diffs)
+        mean_w = sum(recent_window) / len(recent_window)
+        volatility = math.sqrt(sum((p - mean_w) ** 2 for p in recent_window) / len(recent_window))
     else:
-        momentum = float(prices[-1] - prices[0]) / max(len(prices) - 1, 1)
-        volatility = float(np.std(prices)) if len(prices) > 1 else last_price * 0.05
+        momentum = (prices[-1] - prices[0]) / max(len(prices) - 1, 1)
+        mean_w = sum(prices) / len(prices)
+        volatility = math.sqrt(sum((p - mean_w) ** 2 for p in prices) / len(prices)) if len(prices) > 1 else last_price * 0.05
 
     max_drift = last_price * 0.03
     momentum = max(-max_drift, min(momentum, max_drift))

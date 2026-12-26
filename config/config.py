@@ -10,7 +10,14 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-DATA_DIR = BASE_DIR / "data"
+IS_VERCEL = bool(os.getenv("VERCEL"))
+SEED_DB_PATH = BASE_DIR / "data" / "seed_uzhavan.db.gz"
+
+if IS_VERCEL:
+    DATA_DIR = Path("/tmp/uzhavan_data")
+else:
+    DATA_DIR = BASE_DIR / "data"
+
 RAW_DATA_DIR = DATA_DIR / "raw"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 DB_PATH = Path(os.getenv("UZHAVAN_DB_PATH", str(PROCESSED_DATA_DIR / "uzhavan_mandi.db")))

@@ -10,8 +10,6 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-import pandas as pd
-
 from config.config import DB_PATH, STALE_DATA_DAYS, SOURCE_DEMO
 from etl.clean import get_connection, load_mandi_coords, ensure_db_schema
 from models.forecast import generate_7day_forecast
@@ -255,8 +253,7 @@ def get_forecast(
     ).fetchall()
     conn.close()
 
-    df_hist = pd.DataFrame([dict(r) for r in rows])
-    forecast_7days = generate_7day_forecast(df_hist, days_ahead=7)
+    forecast_7days = generate_7day_forecast([dict(r) for r in rows], days_ahead=7)
     if not forecast_7days:
         return {
             "ok": False,
