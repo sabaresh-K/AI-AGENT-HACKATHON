@@ -47,20 +47,20 @@ def summarize_provenance(
             "source": SOURCE_AGMARKNET,
             "is_demo": False,
             "source_label": "Live Agmarknet",
-            "source_label_ta": "நேரடி Agmarknet தரவு",
+            "source_label_ta": "நேரடி அக்மார்க்நெட் தரவு",
         }
     if latest_source == SOURCE_LIVE_SCRAPED:
         return {
             "source": SOURCE_LIVE_SCRAPED if not has_demo else "live_today_plus_demo_history",
             "is_demo": has_demo,
             "source_label": "Today live wholesale + Demo data history" if has_demo else "Live scraped today",
-            "source_label_ta": "இன்றைய நேரடி விலை + மாதிரி தரவு (Demo data)" if has_demo else "இன்றைய நேரடி விலை",
+            "source_label_ta": "இன்றைய நேரடி விலை மற்றும் மாதிரி வரலாற்று தரவு" if has_demo else "இன்றைய நேரடி விலை",
         }
     return {
         "source": SOURCE_DEMO,
         "is_demo": True,
         "source_label": "Demo data (simulated)",
-        "source_label_ta": "மாதிரி தரவு (Demo data)",
+        "source_label_ta": "மாதிரி தரவு (உருவாக்கப்பட்டது)",
     }
 
 
@@ -260,7 +260,7 @@ def compute_farmer_decision(
         color = "green"
         traffic_icon = "🟢"
         badge_en = "SELL NOW"
-        badge_ta = "இன்றே விற்கவும் (SELL)"
+        badge_ta = "இன்றே விற்கவும்"
         if is_positive_spike:
             reasons_en.append(f"Today's modal price ₹{int(round(price))}/qtl jumped {pct_change:+.1f}% vs previous day.")
             reasons_ta.append(f"இன்றைய விலை ₹{int(round(price))}/குவிண்டால், முந்தைய நாளை விட {pct_change:+.1f}% உயர்ந்துள்ளது.")
@@ -276,7 +276,7 @@ def compute_farmer_decision(
         color = "red"
         traffic_icon = "🔴"
         badge_en = "WAIT / CHECK NEARBY"
-        badge_ta = "காத்திருக்கவும் (WAIT)"
+        badge_ta = "காத்திருக்கவும்"
         if is_negative_drop:
             reasons_en.append(f"Today's price ₹{int(round(price))}/qtl dropped {pct_change:.1f}% vs previous day.")
             reasons_ta.append(f"இன்றைய விலை ₹{int(round(price))}/குவிண்டால் ({pct_change:.1f}% சரிவு).")
@@ -312,7 +312,7 @@ def compute_farmer_decision(
             f"source is '{prov['source_label']}'."
         )
         confidence_ta = (
-            f"நடுத்தர/குறைந்த நம்பகத்தன்மை (மாதிரி தரவு / Demo data): {history_count} நாட்கள் பகுப்பாய்வு."
+            f"நடுத்தர நம்பகத்தன்மை (மாதிரி தரவு): {history_count} நாட்கள் பகுப்பாய்வு செய்யப்பட்டது."
         )
     elif history_count >= 14:
         confidence_en = f"High confidence: {history_count} live historical points from {prov['source_label']}."

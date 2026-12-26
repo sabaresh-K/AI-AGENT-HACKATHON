@@ -14,6 +14,26 @@ import httpx
 from config.config import OPENWEATHER_API_KEY, GROQ_API_KEY, LLM_VISION_MODEL
 
 DAYS_TA = ["திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி", "ஞாயிறு"]
+DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+SEASON_EN_MAP = {
+    "ஆடி/தை": "Aadi / Thai", "மார்கழி": "Margazhi (Winter)", "ஆடி": "Aadi (Kharif)",
+    "வைகாசி": "Vaikasi (Summer)", "சித்திரை": "Chithirai (Spring)", "ஐப்பசி": "Aippasi (Rabi)",
+    "வருடம் முழுவதும்": "Year-round",
+}
+
+SOIL_EN_MAP = {
+    "களிமண்": "Clay Soil", "செம்மண்": "Red Loam Soil", "கருப்பு மண்": "Black Cotton Soil",
+    "மணல் மண்": "Sandy Loam Soil", "கரிசல் மண்": "Black / Clay Loam",
+}
+
+DESC_TA_MAP = {
+    "clear sky": "தெளிவான வானம்", "mainly clear": "பெரும்பாலும் தெளிவானது",
+    "partly cloudy": "பகுதி மேகமூட்டம்", "overcast": "மேகமூட்டம்", "fog": "மூடுபனி",
+    "light drizzle": "லேசான தூறல்", "moderate drizzle": "மிதமான தூறல்",
+    "light rain": "லேசான மழை", "moderate rain": "மிதமான மழை", "heavy rain": "கனமழை",
+    "rain showers": "மழைத் தூறல்", "thunderstorm": "இடியுடன் மழை", "clear": "தெளிவான வானம்",
+}
 
 WEATHER_ICONS = {
     "clear sky": "☀️", "few clouds": "🌤️", "scattered clouds": "⛅",
@@ -91,22 +111,22 @@ CROP_DATA: List[Dict[str, Any]] = [
 ]
 
 SUBSIDIES: List[Dict[str, str]] = [
-    {"name": "PM-KISAN", "tamil_name": "பிரதம மந்திரி கிசான் நிதி திட்டம்", "category": "central", "amount": "₹6,000/ஆண்டு", "desc": "நிலமுள்ள விவசாய குடும்பங்களுக்கு ஆண்டுக்கு ₹6,000 நேரடி வருமான உதவி (3 தவணைகள்).", "eligibility": "தகுதியான நிலமுள்ள விவசாய குடும்பங்கள்", "link": "https://pmkisan.gov.in"},
-    {"name": "PMFBY Crop Insurance", "tamil_name": "பிரதம மந்திரி பயிர் காப்பீடு திட்டம்", "category": "central", "amount": "குறைந்த பிரீமியம்", "desc": "இயற்கை பேரிடர், வெள்ளம், வறட்சியால் பயிர் சேதம் ஏற்பட்டால் காப்பீடு தொகை.", "eligibility": "பயிர் சாகுபடி செய்யும் அனைத்து விவசாயிகளும்", "link": "https://pmfby.gov.in"},
-    {"name": "Soil Health Card", "tamil_name": "மண் சுகாதார அட்டை திட்டம்", "category": "central", "amount": "இலவச மண் பரிசோதனை", "desc": "மண்ணின் NPK, pH நிலை அறிந்து சரியான உரப் பரிந்துரை பெறும் அட்டை.", "eligibility": "அனைத்து விவசாயிகளும்", "link": "https://soilhealth.dac.gov.in"},
-    {"name": "Kisan Credit Card (KCC)", "tamil_name": "கிசான் கிரெடிட் கார்டு", "category": "loan", "amount": "₹3–5 லட்சம் வரை கடன்", "desc": "விதை, உரம், பூச்சிக்கொல்லி வாங்க சலுகை வட்டியிலான குறுகியகால கடன்.", "eligibility": "விவசாயிகள், கால்நடை / மீன்வள உற்பத்தியாளர்கள்", "link": "https://www.nabard.org"},
-    {"name": "Interest Subvention Scheme", "tamil_name": "வட்டி இளைப்பாறுதல் திட்டம்", "category": "loan", "amount": "3% கூடுதல் வட்டி சலுகை", "desc": "பயிர் கடனை காலத்திற்குள் திருப்பிச் செலுத்தும் விவசாயிகளுக்கு கூடுதல் வட்டி சலுகை.", "eligibility": "KCC பயிர் கடன் பெற்ற விவசாயிகள்", "link": "https://agricoop.nic.in"},
-    {"name": "TN Micro Irrigation Apply", "tamil_name": "சொட்டு / தெளிப்பு நீர்ப்பாசன மானியம்", "category": "irrigation", "amount": "75–100% வரை மானியம்", "desc": "தமிழ்நாடு தோட்டக்கலை துறையின் நுண்ணீர் பாசன மானியத்திற்கு ஆன்லைன் விண்ணப்ப தளம்.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://tnhorticulture.tn.gov.in:8080/Subsidy/ApplySubsidy"},
-    {"name": "TN PMKSY Micro Irrigation", "tamil_name": "PMKSY – மைக்ரோ நீர்ப்பாசனம் (தமிழ்நாடு)", "category": "irrigation", "amount": "55–100% மானியம்", "desc": "Per Drop More Crop கீழ் தமிழ்நாட்டில் நுண்ணீர் பாசன திட்டம்.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://aed.tn.gov.in/en/schemes/water-management/pmksy-mimis-swma/"},
-    {"name": "DAP / NPK Fertilizer Subsidy", "tamil_name": "DAP மற்றும் கலப்பு NPK உர மானியம்", "category": "fertilizer", "amount": "NBS மானிய விலை", "desc": "யூரியா, DAP, NPK போன்ற உரங்களுக்கு மத்திய அரசின் நேரடி மானியம்.", "eligibility": "அனைத்து விவசாயிகளும்", "link": "https://fert.nic.in/en/subsidies/complex-fertilizers"},
-    {"name": "TN Free Power – Agriculture", "tamil_name": "தமிழ்நாடு விவசாய இலவச மின்சாரம்", "category": "state", "amount": "இலவச மின்சாரம்", "desc": "விவசாய மோட்டார் பம்புகளுக்கு தமிழ்நாடு அரசு வழங்கும் இலவச மின் சேவை.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://www.tangedco.org/en/consumer-info/agricultural-service/"},
-    {"name": "TN Solar Powered Pump Sets", "tamil_name": "தமிழ்நாடு சூரிய பம்ப்செட் மானியம்", "category": "irrigation", "amount": "80% வரை மானியம்", "desc": "முதலமைச்சர் சூரிய சக்தி பம்ப்செட் திட்டம் மூலம் சூரிய பம்ப்செட் அமைக்க மானியம்.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://aed.tn.gov.in"},
-    {"name": "PM-KUSUM Solar Pumps", "tamil_name": "PM-KUSUM சூரிய பம்ப் திட்டம்", "category": "irrigation", "amount": "60%+ மானியம்", "desc": "சூரிய நீர்ப்பாசன பம்ப்களுக்கு மத்திய & மாநில அரசு மானியம்.", "eligibility": "தகுதியான விவசாயிகள்", "link": "https://mnre.gov.in/pm-kusum"},
-    {"name": "TN Horticulture Schemes", "tamil_name": "தமிழ்நாடு தோட்டக்கலை திட்டங்கள்", "category": "state", "amount": "பயிர் அடிப்படையில் மானியம்", "desc": "தோட்டக்கலை, நர்சரி, குளிர்பதன கிடங்கு (Cold Storage) மானியத் திட்டங்கள்.", "eligibility": "தமிழ்நாடு தோட்டக்கலை விவசாயிகள்", "link": "https://tnhorticulture.tn.gov.in"},
-    {"name": "TNIAMP – Horticulture & Water", "tamil_name": "TNIAMP நீர் மற்றும் தோட்டக்கலை ஆதரவு", "category": "irrigation", "amount": "திட்ட பின்அடை மானியம்", "desc": "தமிழ்நாடு நீர்ப்பாசன நவீனமயமாக்கல் திட்டம்.", "eligibility": "TNIAMP திட்டப் பகுதி விவசாயிகள்", "link": "https://coimbatore.nic.in/department-of-horticulture-plantation-crops/"},
-    {"name": "MIDH – Horticulture Mission", "tamil_name": "தோட்டக்கலை ஒருங்கிணைந்த மேம்பாட்டு மிஷன்", "category": "state", "amount": "கிடங்கு & நாற்று மானியம்", "desc": "மாவட்ட அளவில் தோட்டக்கலை மற்றும் குளிர்சாதன கிடங்கு அமைக்க உதவி.", "eligibility": "தோட்டக்கலை விவசாயிகள் / FPO", "link": "https://midh.gov.in"},
-    {"name": "Rural Godown / Warehouse", "tamil_name": "கிராமிய கிடங்கு / களஞ்சியம் திட்டம்", "category": "loan", "amount": "மூலதன மானியம் + கடன்", "desc": "விளைபொருட்களை சேமித்து நல்ல விலைக்கு விற்க கிராமிய கிடங்கு அமைக்க நபார்டு உதவி.", "eligibility": "விவசாயிகள், FPO, கூட்டுறவுகள்", "link": "https://www.nabard.org"},
-    {"name": "e-NAM National Agriculture Market", "tamil_name": "இ-நாம் தேசிய வேளாண் சந்தை", "category": "central", "amount": "ஆன்லைன் ஏல வசதி", "desc": "தமிழ்நாட்டு ஒழுங்குமுறை விற்பனைக் கூடங்களில் வெளிப்படையான மின்னணு ஏல விற்பனை.", "eligibility": "அனைத்து பதிவு செய்த விவசாயிகளும்", "link": "https://enam.gov.in"},
+    {"name": "PM-KISAN", "tamil_name": "பிரதம மந்திரி கிசான் நிதி திட்டம்", "category": "central", "amount": "₹6,000/ஆண்டு", "amount_en": "₹6,000/year", "desc": "நிலமுள்ள விவசாய குடும்பங்களுக்கு ஆண்டுக்கு ₹6,000 நேரடி வருமான உதவி (3 தவணைகள்).", "desc_en": "Direct income support of ₹6,000 per year in 3 installments for landholding farmer families.", "eligibility": "தகுதியான நிலமுள்ள விவசாய குடும்பங்கள்", "link": "https://pmkisan.gov.in"},
+    {"name": "PMFBY Crop Insurance", "tamil_name": "பிரதம மந்திரி பயிர் காப்பீடு திட்டம்", "category": "central", "amount": "குறைந்த பிரீமியம்", "amount_en": "Low Premium", "desc": "இயற்கை பேரிடர், வெள்ளம், வறட்சியால் பயிர் சேதம் ஏற்பட்டால் காப்பீடு தொகை.", "desc_en": "Crop insurance coverage against natural disasters, flood, and drought.", "eligibility": "பயிர் சாகுபடி செய்யும் அனைத்து விவசாயிகளும்", "link": "https://pmfby.gov.in"},
+    {"name": "Soil Health Card", "tamil_name": "மண் சுகாதார அட்டை திட்டம்", "category": "central", "amount": "இலவச மண் பரிசோதனை", "amount_en": "Free Soil Testing", "desc": "மண்ணின் சத்து மற்றும் அமிலத்தன்மை அறிந்து சரியான உரப் பரிந்துரை பெறும் அட்டை.", "desc_en": "Soil NPK and pH testing card with tailored fertilizer recommendations.", "eligibility": "அனைத்து விவசாயிகளும்", "link": "https://soilhealth.dac.gov.in"},
+    {"name": "Kisan Credit Card (KCC)", "tamil_name": "கிசான் கடன் அட்டை திட்டம்", "category": "loan", "amount": "₹3–5 லட்சம் வரை கடன்", "amount_en": "Up to ₹3–5L Credit", "desc": "விதை, உரம், பூச்சிக்கொல்லி வாங்க சலுகை வட்டியிலான குறுகியகால கடன்.", "desc_en": "Low-interest short-term agricultural credit for seeds, fertilizers, and inputs.", "eligibility": "விவசாயிகள், கால்நடை / மீன்வள உற்பத்தியாளர்கள்", "link": "https://www.nabard.org"},
+    {"name": "Interest Subvention Scheme", "tamil_name": "வட்டி தள்ளுபடி திட்டம்", "category": "loan", "amount": "3% கூடுதல் வட்டி சலுகை", "amount_en": "Up to 3% Interest Relief", "desc": "பயிர் கடனை காலத்திற்குள் திருப்பிச் செலுத்தும் விவசாயிகளுக்கு கூடுதல் வட்டி சலுகை.", "desc_en": "Additional interest subvention for prompt repayment of short-term crop loans.", "eligibility": "பயிர் கடன் பெற்ற விவசாயிகள்", "link": "https://agricoop.nic.in"},
+    {"name": "TN Micro Irrigation Subsidy", "tamil_name": "சொட்டு / தெளிப்பு நீர்ப்பாசன மானியம்", "category": "irrigation", "amount": "75–100% வரை மானியம்", "amount_en": "75–100% Subsidy", "desc": "தமிழ்நாடு தோட்டக்கலை துறையின் நுண்ணீர் பாசன மானியத்திற்கு ஆன்லைன் விண்ணப்ப தளம்.", "desc_en": "Online application portal for Tamil Nadu drip and sprinkler micro-irrigation subsidies.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://tnhorticulture.tn.gov.in:8080/Subsidy/ApplySubsidy"},
+    {"name": "TN PMKSY Micro Irrigation", "tamil_name": "தமிழ்நாடு நுண்ணீர் பாசன திட்டம்", "category": "irrigation", "amount": "55–100% மானியம்", "amount_en": "55–100% Subsidy", "desc": "ஒரு துளி அதிக விளைச்சல் திட்டத்தின் கீழ் தமிழ்நாட்டில் நுண்ணீர் பாசன உதவி.", "desc_en": "Per Drop More Crop micro-irrigation subsidy scheme in Tamil Nadu.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://aed.tn.gov.in/en/schemes/water-management/pmksy-mimis-swma/"},
+    {"name": "DAP / NPK Fertilizer Subsidy", "tamil_name": "கலப்பு உர மானியத் திட்டம்", "category": "fertilizer", "amount": "மானிய விலை", "amount_en": "NBS Subsidized Rate", "desc": "யூரியா மற்றும் கலப்பு உரங்களுக்கு மத்திய அரசின் நேரடி மானியம்.", "desc_en": "Nutrient-Based Subsidy (NBS) support on urea, DAP, and complex fertilizers.", "eligibility": "அனைத்து விவசாயிகளும்", "link": "https://fert.nic.in/en/subsidies/complex-fertilizers"},
+    {"name": "TN Free Power – Agriculture", "tamil_name": "தமிழ்நாடு விவசாய இலவச மின்சாரம்", "category": "state", "amount": "இலவச மின்சாரம்", "amount_en": "Free Electricity", "desc": "விவசாய மோட்டார் பம்புகளுக்கு தமிழ்நாடு அரசு வழங்கும் இலவச மின் சேவை.", "desc_en": "Free electricity supply provided by Tamil Nadu Government for agricultural pump sets.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://www.tangedco.org/en/consumer-info/agricultural-service/"},
+    {"name": "TN Solar Powered Pump Sets", "tamil_name": "தமிழ்நாடு சூரிய பம்ப்செட் மானியம்", "category": "irrigation", "amount": "80% வரை மானியம்", "amount_en": "Up to 80% Subsidy", "desc": "முதலமைச்சர் சூரிய சக்தி பம்ப்செட் திட்டம் மூலம் சூரிய பம்ப்செட் அமைக்க மானியம்.", "desc_en": "State subsidy for installing off-grid solar-powered irrigation pump sets.", "eligibility": "தமிழ்நாடு விவசாயிகள்", "link": "https://aed.tn.gov.in"},
+    {"name": "PM-KUSUM Solar Pumps", "tamil_name": "சூரிய நீர்ப்பாசன பம்ப் திட்டம்", "category": "irrigation", "amount": "60%+ மானியம்", "amount_en": "60%+ Subsidy", "desc": "சூரிய நீர்ப்பாசன பம்ப்களுக்கு மத்திய மற்றும் மாநில அரசு மானியம்.", "desc_en": "Central & State subsidy for solar irrigation pumps under PM-KUSUM.", "eligibility": "தகுதியான விவசாயிகள்", "link": "https://mnre.gov.in/pm-kusum"},
+    {"name": "TN Horticulture Schemes", "tamil_name": "தமிழ்நாடு தோட்டக்கலை திட்டங்கள்", "category": "state", "amount": "பயிர் அடிப்படையில் மானியம்", "amount_en": "Crop-wise Subsidy", "desc": "தோட்டக்கலை, நாற்றங்கால் மற்றும் குளிர்பதன கிடங்கு மானியத் திட்டங்கள்.", "desc_en": "Subsidies for horticulture nurseries, polyhouses, and post-harvest cold storage.", "eligibility": "தமிழ்நாடு தோட்டக்கலை விவசாயிகள்", "link": "https://tnhorticulture.tn.gov.in"},
+    {"name": "TNIAMP – Horticulture & Water", "tamil_name": "தமிழ்நாடு நீர்ப்பாசன நவீனமயமாக்கல் திட்டம்", "category": "irrigation", "amount": "திட்ட பின்அடை மானியம்", "amount_en": "Project-based Subsidy", "desc": "நீர்ப்பாசன நவீனமயமாக்கல் மற்றும் தோட்டக்கலை மேம்பாட்டு திட்டங்கள்.", "desc_en": "Modernized tank irrigation and horticulture productivity support.", "eligibility": "திட்டப் பகுதி விவசாயிகள்", "link": "https://coimbatore.nic.in/department-of-horticulture-plantation-crops/"},
+    {"name": "MIDH – Horticulture Mission", "tamil_name": "தோட்டக்கலை ஒருங்கிணைந்த மேம்பாட்டு திட்டம்", "category": "state", "amount": "கிடங்கு மற்றும் நாற்று மானியம்", "amount_en": "Storage & Nursery Grant", "desc": "மாவட்ட அளவில் தோட்டக்கலை மற்றும் குளிர்சாதன கிடங்கு அமைக்க உதவி.", "desc_en": "District-level support for planting material, cold storage, and processing.", "eligibility": "தோட்டக்கலை விவசாயிகள்", "link": "https://midh.gov.in"},
+    {"name": "Rural Godown / Warehouse", "tamil_name": "கிராமிய கிடங்கு / களஞ்சியம் திட்டம்", "category": "loan", "amount": "மூலதன மானியம் மற்றும் கடன்", "amount_en": "Capital Subsidy + Loan", "desc": "விளைபொருட்களை சேமித்து நல்ல விலைக்கு விற்க கிராமிய கிடங்கு அமைக்க உதவி.", "desc_en": "NABARD capital subsidy and credit for building rural crop storage warehouses.", "eligibility": "விவசாயிகள், உழவர் குழுக்கள்", "link": "https://www.nabard.org"},
+    {"name": "e-NAM National Agriculture Market", "tamil_name": "தேசிய மின்னணு வேளாண் சந்தை", "category": "central", "amount": "மின்னணு ஏல வசதி", "amount_en": "Online Bidding Access", "desc": "தமிழ்நாட்டு ஒழுங்குமுறை விற்பனைக் கூடங்களில் வெளிப்படையான மின்னணு ஏல விற்பனை.", "desc_en": "Transparent pan-India electronic auction platform across regulated mandis.", "eligibility": "பதிவு செய்த விவசாயிகள்", "link": "https://enam.gov.in"},
 ]
 
 
@@ -136,7 +156,9 @@ def recommend_crops(
             "crop": c["crop"],
             "tamil_name": c["tamil"],
             "season": c["season"],
+            "season_en": SEASON_EN_MAP.get(c["season"], c["season"]),
             "soil": c["soil"],
+            "soil_en": SOIL_EN_MAP.get(c["soil"], c["soil"]),
             "distance": round(dist, 3),
             "match_pct": match_pct,
         })
@@ -146,7 +168,9 @@ def recommend_crops(
         "best_crop": best["tamil_name"],
         "best_english": best["crop"],
         "season": best["season"],
+        "season_en": best["season_en"],
         "soil": best["soil"],
+        "soil_en": best["soil_en"],
         "match_pct": best["match_pct"],
         "top3": results[:3],
     }
@@ -287,6 +311,7 @@ async def fetch_weather(
                 "humidity": round(cur.get("relative_humidity_2m", 65)),
                 "wind": round(cur.get("wind_speed_10m", 10)),
                 "desc": w_desc,
+                "desc_ta": DESC_TA_MAP.get(w_desc.lower(), w_desc),
                 "icon": w_icon,
             }
             days = []
@@ -299,6 +324,7 @@ async def fetch_weather(
                 tmin = round((daily.get("temperature_2m_min") or [24] * 5)[idx])
                 days.append({
                     "day": DAYS_TA[dt.weekday()],
+                    "day_en": DAYS_EN[dt.weekday()],
                     "date": dt.strftime("%d/%m"),
                     "is_today": idx == 0,
                     "temp": round((tmax + tmin) / 2) if idx > 0 else today["temp"],
@@ -307,6 +333,7 @@ async def fetch_weather(
                     "humidity": today["humidity"],
                     "wind": today["wind"],
                     "desc": ddesc,
+                    "desc_ta": DESC_TA_MAP.get(ddesc.lower(), ddesc),
                     "icon": dicon,
                     "rain_mm": (daily.get("precipitation_sum") or [0] * 5)[idx],
                 })

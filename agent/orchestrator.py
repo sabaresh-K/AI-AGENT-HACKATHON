@@ -604,6 +604,35 @@ def _run_groq_tool_loop(
         return False, None
 
 
+CROP_TA_NAMES = {
+    "Tomato": "தக்காளி", "Onion": "வெங்காயம்", "Rice": "நெல் / அரிசி", "Potato": "உருளைக்கிழங்கு",
+    "Banana": "வாழைப்பழம்", "Green Chilli": "பச்சை மிளகாய்", "Brinjal": "கத்திரிக்காய்",
+    "Carrot": "கேரட்", "Coconut": "தேங்காய்", "Ladies Finger": "வெண்டைக்காய்",
+    "Garlic": "பூண்டு", "Ginger": "இஞ்சி", "Cabbage": "முட்டைக்கோஸ்", "Cauliflower": "காலிஃபிளவர்",
+    "Drumstick": "முருங்கைக்காய்", "Beetroot": "பீட்ரூட்", "Coriander": "கொத்தமல்லி",
+    "Mango": "மாம்பழம்", "Turmeric": "மஞ்சள்", "Cotton": "பருத்தி",
+}
+
+MANDI_TA_NAMES = {
+    "Madurai": "மதுரை", "Koyambedu": "கோயம்பேடு", "Chennai": "சென்னை",
+    "Coimbatore": "கோயம்புத்தூர்", "Tiruchirappalli": "திருச்சிராப்பள்ளி",
+    "Salem": "சேலம்", "Erode": "ஈரோடு", "Dindigul": "திண்டுக்கல்",
+    "Tirunelveli": "திருநெல்வேலி", "Vellore": "வேலூர்", "Thanjavur": "தஞ்சாவூர்",
+    "Pollachi": "பொள்ளாச்சி", "Oddanchatram": "ஒட்டன்சத்திரம்", "Hosur": "ஓசூர்",
+    "Namakkal": "நாமக்கல்", "Karur": "கரூர்", "Tiruppur": "திருப்பூர்",
+    "Cuddalore": "கடலூர்", "Villupuram": "விழுப்புரம்", "Theni": "தேனி",
+    "Virudhunagar": "விருதுநகர்", "Thoothukudi": "தூத்துக்குடி",
+    "Nagercoil": "நாகர்கோவில்", "Krishnagiri": "கிருஷ்ணகிரி",
+    "Dharmapuri": "தர்மபுரி", "Tiruvannamalai": "திருவண்ணாமலை",
+    "Nagapattinam": "நாகப்பட்டினம்", "Melur": "மேலூர்",
+    "Kulithalai": "குளித்தலை", "Pattukkottai": "பட்டுக்கோட்டை", "Vedaranyam": "வேதாரண்யம்",
+    "Aranthangi": "அறந்தாங்கி", "Alandur": "ஆலந்தூர்", "Pudukkottai": "புதுக்கோட்டை",
+    "Tenkasi": "தென்காசி", "Tirupathur": "திருப்பத்தூர்", "Ranipet": "ராணிப்பேட்டை",
+    "Ariyalur": "அரியலூர்", "Mayiladuthurai": "மயிலாடுதுறை", "Perambalur": "பெரம்பலூர்",
+    "Kallakurichi": "கள்ளக்குறிச்சி", "Tiruvarur": "திருவாரூர்",
+}
+
+
 def _format_grounded_reply(
     lang: str,
     decision_card: Optional[Dict[str, Any]],
@@ -617,36 +646,48 @@ def _format_grounded_reply(
         d = decision_card["decision"]
         crop = decision_card.get("crop", "")
         mandi = decision_card.get("mandi", "")
+        crop_ta = CROP_TA_NAMES.get(crop, crop)
+        mandi_ta = MANDI_TA_NAMES.get(mandi, mandi)
         price = decision_card.get("modal_price")
-        data_date = decision_card.get("data_date") or "N/A"
+        data_date = decision_card.get("data_date") or ("கிடைக்கவில்லை" if lang == "ta" else "N/A")
         is_demo = decision_card.get("is_demo", False)
 
         if lang == "ta":
-            verdict_ta = {"SELL": "இன்றே விற்கவும் (SELL)", "WAIT": "காத்திருக்கவும் (WAIT)", "NOT ENOUGH DATA": "போதுமான தரவு இல்லை (NOT ENOUGH DATA)"}.get(d, d)
-            header = f"**முடிவு: {verdict_ta}**"
+            verdict_ta = {"SELL": "இன்றே விற்கவும்", "WAIT": "காத்திருக்கவும்", "NOT ENOUGH DATA": "போதுமான தரவு இல்லை"}.get(d, d)
+            header = f"முடிவு: {verdict_ta}"
             if crop and mandi and price is not None:
-                header += f"\n📍 சந்தை: **{mandi}** | 🌾 பயிர்: **{crop}** | 💰 விலை: **₹{int(price)}/குவிண்டால்**"
-            reasons = "\n".join(f"• {r}" for r in decision_card.get("reasons_ta", []))
-            source_line = f"📅 தரவு தேதி: {data_date} | 🏷️ ஆதாரம்: {decision_card.get('source_label_ta')} {'(Demo data)' if is_demo else ''}"
-            conf_line = f"🔍 நம்பகத்தன்மை: {decision_card.get('confidence_note_ta')}"
+                header += f"\nசந்தை: {mandi_ta} | பயிர்: {crop_ta} | விலை: ₹{int(price)}/குவிண்டால்"
+            reasons_ta_clean = []
+            for r in decision_card.get("reasons_ta", []):
+                r_txt = r
+                if crop and crop in r_txt:
+                    r_txt = r_txt.replace(crop, crop_ta)
+                if mandi and mandi in r_txt:
+                    r_txt = r_txt.replace(mandi, mandi_ta)
+                reasons_ta_clean.append(f"• {r_txt}")
+            reasons = "\n".join(reasons_ta_clean)
+            demo_tag_ta = " (மாதிரி தரவு)" if is_demo else ""
+            source_line = f"தரவு தேதி: {data_date} | ஆதாரம்: {decision_card.get('source_label_ta')}{demo_tag_ta}"
+            conf_line = f"நம்பகத்தன்மை: {decision_card.get('confidence_note_ta')}"
             parts.extend([header, reasons, source_line, conf_line])
             best = decision_card.get("best_higher_price_mandi")
             if best:
+                b_mkt_ta = MANDI_TA_NAMES.get(best["market"], best["market"])
                 parts.append(
-                    f"🚚 அருகிலுள்ள அதிக விலை சந்தை: **{best['market']}** ({best['distance_km']} கி.மீ தூரம்) — ₹{int(best['modal_price'])}/குவிண்டால். ({decision_card['transport_note_ta']})"
+                    f"அருகிலுள்ள அதிக விலை சந்தை: {b_mkt_ta} ({best['distance_km']} கி.மீ தூரம்) — ₹{int(best['modal_price'])}/குவிண்டால். ({decision_card['transport_note_ta']})"
                 )
         else:
-            header = f"**Decision: {d}**"
+            header = f"Decision: {d}"
             if crop and mandi and price is not None:
-                header += f"\n📍 Mandi: **{mandi}** | 🌾 Crop: **{crop}** | 💰 Modal Price: **₹{int(price)}/quintal**"
+                header += f"\nMandi: {mandi} | Crop: {crop} | Modal Price: ₹{int(price)}/quintal"
             reasons = "\n".join(f"• {r}" for r in decision_card.get("reasons_en", []))
-            source_line = f"📅 Data Date: {data_date} | 🏷️ Source: {decision_card.get('source_label')}{' [Demo data]' if is_demo else ''}"
-            conf_line = f"🔍 Confidence: {decision_card.get('confidence_note_en')}"
+            source_line = f"Data Date: {data_date} | Source: {decision_card.get('source_label')}{' [Demo data]' if is_demo else ''}"
+            conf_line = f"Confidence: {decision_card.get('confidence_note_en')}"
             parts.extend([header, reasons, source_line, conf_line])
             best = decision_card.get("best_higher_price_mandi")
             if best:
                 parts.append(
-                    f"🚚 Nearby higher-price mandi: **{best['market']}** ({best['distance_km']} km away) — ₹{int(best['modal_price'])}/quintal. ({decision_card['transport_note_en']})"
+                    f"Nearby higher-price mandi: {best['market']} ({best['distance_km']} km away) — ₹{int(best['modal_price'])}/quintal. ({decision_card['transport_note_en']})"
                 )
 
     wx = tool_outputs.get("get_weather")
@@ -654,27 +695,34 @@ def _format_grounded_reply(
         if wx.get("ok"):
             t = wx["today"]
             if lang == "ta":
-                parts.append(f"🌦️ **{wx['city']} வானிலை**: {t['icon']} {t['temp']}°C ({t['desc']}), ஈரப்பதம் {t['humidity']}%, காற்று {t['wind']} km/h.")
+                c_ta = MANDI_TA_NAMES.get(wx["city"], wx["city"])
+                parts.append(f"{c_ta} வானிலை: {t['temp']}°C ({t.get('desc_ta', t['desc'])}), ஈரப்பதம் {t['humidity']}%, காற்று {t['wind']} கி.மீ/மணி.")
             else:
-                parts.append(f"🌦️ **Weather in {wx['city']}**: {t['icon']} {t['temp']}°C ({t['desc']}), Humidity {t['humidity']}%, Wind {t['wind']} km/h.")
+                parts.append(f"Weather in {wx['city']}: {t['temp']}°C ({t['desc']}), Humidity {t['humidity']}%, Wind {t['wind']} km/h.")
         else:
-            parts.append(f"⚠️ Weather error: {wx.get('error')}")
+            parts.append(f"வானிலை பிழை: {wx.get('error')}" if lang == "ta" else f"Weather error: {wx.get('error')}")
 
     sub = tool_outputs.get("get_subsidies")
     if sub and sub.get("ok"):
         top_subs = sub.get("subsidies", [])[:3]
         if top_subs:
-            lines = [f"• **{s['tamil_name'] if lang == 'ta' else s['name']}** ({s['amount']}): {s['desc']}" for s in top_subs]
-            parts.append(("🏛️ **தொடர்புடைய அரசு திட்டங்கள்:**\n" if lang == "ta" else "🏛️ **Relevant Government Schemes:**\n") + "\n".join(lines))
+            if lang == "ta":
+                lines = [f"• {s['tamil_name']} ({s['amount']}): {s['desc']}" for s in top_subs]
+                parts.append("தொடர்புடைய அரசு திட்டங்கள்:\n" + "\n".join(lines))
+            else:
+                lines = [f"• {s['name']} ({s.get('amount_en', s['amount'])}): {s.get('desc_en', s['desc'])}" for s in top_subs]
+                parts.append("Relevant Government Schemes:\n" + "\n".join(lines))
 
     if pending_alert:
         if lang == "ta":
+            c_ta = CROP_TA_NAMES.get(pending_alert["crop"], pending_alert["crop"])
+            m_ta = MANDI_TA_NAMES.get(pending_alert["mandi"], pending_alert["mandi"])
             parts.append(
-                f"🔔 எச்சரிக்கை உறுதிப்படுத்தல் தேவை: {pending_alert['mandi']} சந்தையில் {pending_alert['crop']} ({pending_alert['condition']}). சேமிக்க கீழே உள்ள 'உறுதிசெய்' பொத்தானை அழுத்தவும்."
+                f"எச்சரிக்கை உறுதிப்படுத்தல் தேவை: {m_ta} சந்தையில் {c_ta} ({pending_alert['condition']}). சேமிக்க உறுதிசெய் பொத்தானை அழுத்தவும்."
             )
         else:
             parts.append(
-                f"🔔 Alert Confirmation Required: {pending_alert['crop']} at {pending_alert['mandi']} ({pending_alert['condition']}). Please click Confirm below to save."
+                f"Alert Confirmation Required: {pending_alert['crop']} at {pending_alert['mandi']} ({pending_alert['condition']}). Click Confirm to save."
             )
 
     if llm_narrative and decision_card is None:

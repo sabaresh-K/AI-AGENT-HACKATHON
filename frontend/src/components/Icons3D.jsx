@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Custom 3D Isometric & High-Contrast Red / Green / Black SVG Icons & Symbols.
+ * Custom 3D Isometric & High-Contrast Red / Green / Black SVG Icons & Animated 3D Symbols.
  */
 
 export function Logo3D({ size = 40 }) {
@@ -9,7 +9,7 @@ export function Logo3D({ size = 40 }) {
     <svg width={size} height={size} viewBox="0 0 64 64" className="icon-3d-float" aria-hidden="true">
       <defs>
         <linearGradient id="rgbShield" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#181b22" />
+          <stop offset="0%" stopColor="#1b2029" />
           <stop offset="100%" stopColor="#050608" />
         </linearGradient>
         <linearGradient id="emeraldLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -21,8 +21,9 @@ export function Logo3D({ size = 40 }) {
           <stop offset="100%" stopColor="#dc2626" />
         </linearGradient>
       </defs>
-      <rect x="6" y="8" width="52" height="50" rx="14" fill="#ef4444" opacity="0.28" transform="translate(2,3)" />
+      <rect x="7" y="9" width="52" height="50" rx="14" fill="#ef4444" opacity="0.32" transform="translate(2,3)" />
       <rect x="6" y="6" width="52" height="50" rx="14" fill="url(#rgbShield)" stroke="url(#crimsonEdge)" strokeWidth="1.8" />
+      <path d="M16 12 H48" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5" strokeLinecap="round" />
       <path d="M32 45 V20" stroke="#22c55e" strokeWidth="3.2" strokeLinecap="round" />
       <path d="M32 34 C22 34 19 25 22 19 C28 20 32 27 32 34 Z" fill="url(#emeraldLeaf)" />
       <path d="M32 28 C42 28 45 19 42 13 C36 14 32 21 32 28 Z" fill="url(#crimsonEdge)" />
@@ -31,7 +32,7 @@ export function Logo3D({ size = 40 }) {
   );
 }
 
-export function DecisionOrb3D({ decision = 'SELL', size = 68 }) {
+export function DecisionOrb3D({ decision = 'SELL', size = 76 }) {
   const palette = {
     SELL: { top: '#86efac', mid: '#22c55e', dark: '#052e16', glow: '#22c55e', symbol: '✓' },
     WAIT: { top: '#fca5a5', mid: '#ef4444', dark: '#450a0a', glow: '#ef4444', symbol: '!' },
@@ -40,7 +41,7 @@ export function DecisionOrb3D({ decision = 'SELL', size = 68 }) {
 
   const uid = `rgb_orb_${decision.replace(/\s+/g, '_')}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 88 88" className="orb-3d-spin-wrap" aria-hidden="true">
       <defs>
         <radialGradient id={uid} cx="32%" cy="28%" r="70%">
           <stop offset="0%" stopColor={palette.top} />
@@ -48,17 +49,78 @@ export function DecisionOrb3D({ decision = 'SELL', size = 68 }) {
           <stop offset="100%" stopColor={palette.dark} />
         </radialGradient>
         <filter id={`${uid}_g`} x="-35%" y="-35%" width="170%" height="170%">
-          <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor={palette.glow} floodOpacity="0.55" />
+          <feDropShadow dx="0" dy="0" stdDeviation="7" floodColor={palette.glow} floodOpacity="0.6" />
         </filter>
       </defs>
-      <circle cx="40" cy="40" r="31" fill="none" stroke={palette.mid} strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="4 4" />
+      {/* 3D Orbiting Rings */}
+      <ellipse cx="44" cy="44" rx="38" ry="14" transform="rotate(-18 44 44)" fill="none" stroke={palette.mid} strokeOpacity="0.45" strokeWidth="1.6" />
+      <ellipse cx="44" cy="44" rx="38" ry="14" transform="rotate(24 44 44)" fill="none" stroke="#ef4444" strokeOpacity="0.35" strokeWidth="1.2" strokeDasharray="4 4" />
       <g filter={`url(#${uid}_g)`}>
-        <circle cx="40" cy="40" r="25" fill={`url(#${uid})`} />
-        <ellipse cx="32" cy="29" rx="8.5" ry="4.5" transform="rotate(-24 32 29)" fill="rgba(255,255,255,0.45)" />
-        <text x="40" y="48" textAnchor="middle" fontSize="24" fontWeight="800" fill="#ffffff">
+        <circle cx="44" cy="44" r="24" fill={`url(#${uid})`} />
+        <ellipse cx="36" cy="33" rx="8.5" ry="4.5" transform="rotate(-24 36 33)" fill="rgba(255,255,255,0.48)" />
+        <text x="44" y="52" textAnchor="middle" fontSize="24" fontWeight="800" fill="#ffffff">
           {palette.symbol}
         </text>
       </g>
+    </svg>
+  );
+}
+
+export function HeroRadar3D({ size = 56, verdict = 'SELL' }) {
+  const accent = verdict === 'WAIT' ? '#ef4444' : '#22c55e';
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className="radar-3d" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="#060709" stroke="#1f2430" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="20" fill="none" stroke={accent} strokeOpacity="0.3" strokeWidth="1.2" />
+      <circle cx="32" cy="32" r="11" fill="none" stroke="#ef4444" strokeOpacity="0.35" strokeWidth="1.2" />
+      <line x1="32" y1="4" x2="32" y2="60" stroke="#1f2430" strokeWidth="1" />
+      <line x1="4" y1="32" x2="60" y2="32" stroke="#1f2430" strokeWidth="1" />
+      <path d="M32 32 L54 18 A26 26 0 0 1 58 32 Z" fill={accent} fillOpacity="0.28" className="radar-sweep" />
+      <circle cx="43" cy="21" r="3" fill={accent} />
+      <circle cx="22" cy="41" r="2.5" fill="#ef4444" />
+    </svg>
+  );
+}
+
+export function BarChart3D({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      {/* 3D Isometric Bars */}
+      <polygon points="8,36 14,33 14,21 8,24" fill="#15803d" />
+      <polygon points="14,33 18,35 18,23 14,21" fill="#22c55e" />
+      <polygon points="8,24 14,21 18,23 12,26" fill="#86efac" />
+
+      <polygon points="20,36 26,33 26,14 20,17" fill="#991b1b" />
+      <polygon points="26,33 30,35 30,16 26,14" fill="#ef4444" />
+      <polygon points="20,17 26,14 30,16 24,19" fill="#fca5a5" />
+
+      <polygon points="32,36 38,33 38,8 32,11" fill="#15803d" />
+      <polygon points="38,33 42,35 42,10 38,8" fill="#22c55e" />
+      <polygon points="32,11 38,8 42,10 36,13" fill="#86efac" />
+    </svg>
+  );
+}
+
+export function SoilBeaker3D({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M16 8 H32 L38 38 C38.5 40.5 36.5 42 34 42 H14 C11.5 42 9.5 40.5 10 38 Z" fill="#0d1117" stroke="#22c55e" strokeWidth="1.8" />
+      <path d="M12 28 H36 L37.5 37 C37.8 39 36.4 40 34 40 H14 C11.6 40 10.2 39 10.5 37 Z" fill="#16a34a" fillOpacity="0.65" />
+      <circle cx="20" cy="33" r="2.2" fill="#86efac" />
+      <circle cx="28" cy="35" r="1.8" fill="#ef4444" />
+      <rect x="14" y="6" width="20" height="4" rx="2" fill="#ef4444" />
+    </svg>
+  );
+}
+
+export function ScannerLens3D({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="6" y="10" width="36" height="28" rx="7" fill="#0e1116" stroke="#ef4444" strokeWidth="1.8" />
+      <circle cx="24" cy="24" r="9" fill="#050608" stroke="#22c55e" strokeWidth="2" />
+      <circle cx="24" cy="24" r="4.5" fill="#22c55e" fillOpacity="0.45" />
+      <circle cx="21.5" cy="21.5" r="1.5" fill="#ffffff" />
+      <line x1="10" y1="24" x2="38" y2="24" stroke="#ef4444" strokeOpacity="0.55" strokeWidth="1.4" />
     </svg>
   );
 }

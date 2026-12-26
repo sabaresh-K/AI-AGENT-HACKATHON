@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { MandiPin3D } from './Icons3D';
+import { trCrop, trMandi } from '../i18n';
+import { BarChart3D, MandiPin3D } from './Icons3D';
 
 export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
   const [hoverIdx, setHoverIdx] = useState(null);
 
   if (!chartData || !chartData.history || chartData.history.length === 0) {
     return (
-      <section className="rgb-card chart-empty">
+      <section className="rgb-card card-3d-tilt chart-empty">
         <h3 className="card-heading">{lang === 'ta' ? 'சந்தை விலை & கணிப்பு' : 'Price & Forecast Chart'}</h3>
         <p className="muted">
           {lang === 'ta'
@@ -86,17 +87,22 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
   const nearby = decisionCard?.nearby_options?.slice(0, 5) || [];
 
   return (
-    <section className="rgb-card chart-block">
+    <section className="rgb-card card-3d-tilt chart-block">
       <div className="section-head">
-        <div>
-          <h3 className="card-heading">{chartData.crop} // {chartData.mandi}</h3>
-          <span className="muted-sm">
-            {lang === 'ta' ? 'கடந்த 30 நாட்கள் + 7 நாள் கணிப்பு (₹/குவிண்டால்)' : '30-Day Trend + 7-Day Projection (₹/Quintal)'}
-          </span>
+        <div className="inline-row">
+          <BarChart3D size={28} />
+          <div>
+            <h3 className="card-heading">{trCrop(chartData.crop, lang)} • {trMandi(chartData.mandi, lang)}</h3>
+            <span className="muted-sm">
+              {lang === 'ta' ? 'கடந்த 30 நாட்கள் + 7 நாள் கணிப்பு (₹/குவிண்டால்)' : '30-Day Trend + 7-Day Projection (₹/Quintal)'}
+            </span>
+          </div>
         </div>
         <div className="inline-row">
           <span className={`status-pill ${chartData.is_demo ? 'pill-red' : 'pill-green'}`}>
-            {chartData.is_demo ? 'DEMO DATA' : 'LIVE DATA'}
+            {chartData.is_demo
+              ? lang === 'ta' ? 'மாதிரி தரவு' : 'DEMO DATA'
+              : lang === 'ta' ? 'நேரடி தரவு' : 'LIVE DATA'}
           </span>
           {hovered && (
             <span className="status-pill pill-dark">
@@ -169,8 +175,8 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
 
         <div className="legend-row">
           <span><i className="dot bg-green" /> {lang === 'ta' ? 'சந்தை விலை' : 'Modal Price'}</span>
-          <span><i className="dot bg-muted" /> {lang === 'ta' ? 'STL போக்கு' : 'STL Trend'}</span>
-          <span><i className="dot bg-red" /> {lang === 'ta' ? '7 நாள் கணிப்பு / மாற்றம்' : '7-Day Forecast / Anomaly'}</span>
+          <span><i className="dot bg-muted" /> {lang === 'ta' ? 'சராசரி போக்கு' : 'Trend Line'}</span>
+          <span><i className="dot bg-red" /> {lang === 'ta' ? '7 நாள் கணிப்பு மற்றும் மாற்றம்' : '7-Day Forecast & Anomaly'}</span>
         </div>
       </div>
 
@@ -196,8 +202,8 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
               return (
                 <div className="nearby-row-item" key={n.market}>
                   <div className="nearby-left">
-                    <strong>{n.market}</strong>
-                    <span className="muted-sm">{n.distance_km} km</span>
+                    <strong>{trMandi(n.market, lang)}</strong>
+                    <span className="muted-sm">{n.distance_km} {lang === 'ta' ? 'கி.மீ' : 'km'}</span>
                   </div>
                   <div className="bar-track-dark">
                     <div className={`bar-fill ${isHigher ? 'fill-green' : 'fill-red'}`} style={{ width: `${pct}%` }} />
@@ -208,7 +214,9 @@ export default function PriceChart({ chartData, decisionCard, lang = 'ta' }) {
                       {isHigher ? `+₹${n.price_diff}` : `-₹${Math.abs(n.price_diff)}`}
                     </span>
                     {n.transport_cost_included && (
-                      <span className="net-badge">Net {n.net_gain >= 0 ? `+₹${n.net_gain}` : `-₹${Math.abs(n.net_gain)}`}</span>
+                      <span className="net-badge">
+                        {lang === 'ta' ? 'நிகரம்' : 'Net'} {n.net_gain >= 0 ? `+₹${n.net_gain}` : `-₹${Math.abs(n.net_gain)}`}
+                      </span>
                     )}
                   </div>
                 </div>

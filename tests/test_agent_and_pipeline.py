@@ -142,8 +142,8 @@ def test_tamil_question_end_to_end(seeded_demo_db: Path):
     assert "get_forecast" in called_tools
     assert "check_anomaly" in called_tools
     assert "compare_nearby_mandis" in called_tools
-    assert "Demo data" in res["reply"]
-    assert "Madurai" in res["reply"]
+    assert "மாதிரி தரவு" in res["reply"]
+    assert "மதுரை" in res["reply"]
 
 
 def test_nearby_mandi_transport_cost_rule(seeded_demo_db: Path):
